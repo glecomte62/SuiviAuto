@@ -26,7 +26,9 @@ extension CTReportExtraction: DetectedValuesConvertible {
 enum CTReportTextParser {
     private static let resultMarkers = ["resultat", "conclusion", "decision", "resultaat"]
     private static let validityMarkers = ["valable jusqu", "validite", "geldig tot", "date limite", "prochain controle",
-                                          "a representer avant", "avant le"]
+                                          "a representer avant"]
+    /// « Date limite de paiement » n'est pas une fin de validité.
+    private static let paymentDeadline = try! Regex(#"date limite (?:de )?(?:paiement|reglement)"#)
     /// Réseaux et organismes de contrôle (forme `fold`).
     private static let networks = ["dekra", "autosur", "securitest", "autovision", "norisko", "verif auto", "verifauto",
                                    "autosecurite", "aibv", "sbat", "autocontrole", "autoveiligheid", "goca",
@@ -38,18 +40,33 @@ enum CTReportTextParser {
         let lines = text.components(separatedBy: .newlines)
         let folded = lines.map(MaintenanceOperation.fold)
         return CTReportExtraction(invoice: invoice,
-                                  result: result(folded),
+                                  result: result(lines),
                                   validUntil: validUntil(lines, folded, calendar: calendar, now: now),
                                   center: center(lines, folded),
                                   plate: Plate.detect(in: text).first?.plate,
                                   vin: VIN.find(in: text))
     }
 
-    /// Le résultat n'est lu que sur les lignes qui l'annoncent (les légendes « défaillances critiques : 0 » ne comptent pas).
-    private static func result(_ folded: [String]) -> CTResult? {
-        let lines = folded.filter { line in resultMarkers.contains { line.contains($0) } }
-        guard !lines.isEmpty else { return nil }
-        let t = " " + lines.joined(separator: " ") + " "
+    /// Le résultat n'est lu que sur les lignes qui l'annoncent (les légendes « défaillances critiques : 0 » ne comptent pas),
+    /// et seulement dans la colonne du marqueur, à partir de lui (« Résultat : FAVORABLE   Date limite de contre-visite »).
+    private static func result(_ lines: [String]) -> CTResult? {
+        var parts: [String] = []
+        for line in lines {
+            let columns = line.components(separatedBy: TextLayout.columnSeparator).map(MaintenanceOperation.fold)
+            for (i, column) in columns.enumerated() {
+                guard let r = resultMarkers.compactMap({ column.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound })
+                else { continue }
+                var part = String(column[r.lowerBound...])
+                // « Résultat du contrôle   Favorable » : la valeur est dans la colonne suivante.
+                if verdict(" \(part) ") == nil, i + 1 < columns.count { part += " " + columns[i + 1] }
+                parts.append(part)
+            }
+        }
+        guard !parts.isEmpty else { return nil }
+        return verdict(" " + parts.joined(separator: " ") + " ")
+    }
+
+    private static func verdict(_ t: String) -> CTResult? {
         func has(_ word: String) -> Bool { t.contains(" \(word)") }
         if has("interdit") || has("verboden") || has("code 1 ") || (has("defavorable") && has("critique")) { return .critique }
         if has("defavorable") || has("contre visite") || has("revisite") || has("herkeuring") || has("rouge")
@@ -60,7 +77,8 @@ enum CTReportTextParser {
 
     /// Date la plus lointaine d'une ligne de validité (ou de la ligne suivante si elle n'en porte pas).
     private static func validUntil(_ lines: [String], _ folded: [String], calendar: Calendar, now: Date) -> Date? {
-        for (i, line) in folded.enumerated() where validityMarkers.contains(where: { line.contains($0) }) {
+        for (i, line) in folded.enumerated()
+        where validityMarkers.contains(where: { line.replacing(paymentDeadline, with: "").contains($0) }) {
             var dates = InvoiceTextParser.allDates(in: lines[i], calendar: calendar, now: now)
             if dates.isEmpty, i + 1 < lines.count { dates = InvoiceTextParser.allDates(in: lines[i + 1], calendar: calendar, now: now) }
             if let last = dates.max() { return last }

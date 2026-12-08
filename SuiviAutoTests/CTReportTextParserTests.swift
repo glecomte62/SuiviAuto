@@ -50,4 +50,20 @@ final class CTReportTextParserTests: XCTestCase {
     func testEmpty() {
         XCTAssertTrue(parse("bonjour").isEmpty)
     }
+
+    func testResultReadsOnlyItsOwnColumn() {
+        // Ligne fusionnée par TextLayout : la colonne voisine « contre-visite » ne décide pas.
+        let e = parse("Résultat : FAVORABLE   Date limite de contre-visite : —")
+        XCTAssertEqual(e.result, .favorable)
+        XCTAssertEqual(parse("Kilométrage : 60 123 km   Résultat : DÉFAVORABLE").result, .defavorable)
+        XCTAssertEqual(parse("Résultat du contrôle   Favorable").result, .favorable)
+    }
+
+    func testPaymentDeadlinesAreNotValidity() {
+        XCTAssertNil(parse("Date limite de paiement : 20/02/2024").validUntil)
+        XCTAssertEqual(parse("Valable jusqu'au 09/02/2026   Mode de paiement : CB").validUntil, T.date("2026-02-09"))
+        XCTAssertNil(parse("Facture payable avant le 15/03/2024").validUntil)
+        XCTAssertEqual(parse("A représenter avant le 15/12/2026").validUntil, T.date("2026-12-15"))
+        XCTAssertEqual(parse("Date limite de contre-visite : 10/04/2024").validUntil, T.date("2024-04-10"))
+    }
 }
