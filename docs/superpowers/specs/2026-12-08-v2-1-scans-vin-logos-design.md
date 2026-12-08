@@ -64,12 +64,12 @@ Résultat : `RegistrationExtraction` (tous champs optionnels, `isEmpty`). Une ru
   - résultat : « favorable » → `favorable` ; « défavorable » + « majeure(s) » ou « contre-visite » → `defavorable` ; « critique(s) » → `critique` ;
   - nom du centre (première ligne contenant « contrôle technique » / « centre » avant les rubriques du véhicule) → champ garage s'il est vide ;
   - montant si présent (règles des factures).
-- PV belge (certificat de visite, organismes GOCA : AIBV, Autosécurité, SBAT, Autocontrôle…) : couleur **verte**→`favorable`, **orange**→`defavorable`, **rouge**→`critique` (mots « vert/groen », « orange/oranje », « rouge/rood ») ; la **date limite de validité** imprimée est lue et enregistrée (§ 7).
+- PV belge (certificat de visite, organismes GOCA : AIBV, Autosécurité, SBAT, Autocontrôle…) : certificat **vert**→`favorable` ; **rouge** (revisite, « code 2 »)→`defavorable` ; rouge « interdit à la circulation » / « code 1 » / « verboden »→`critique`. Le résultat n'est lu que sur les lignes « résultat / conclusion / décision / resultaat » ; sinon il reste à choisir ; la **date limite de validité** imprimée est lue et enregistrée (§ 7).
 - Résultat : `CTReportExtraction`. Le prochain CT reste calculé par `TechnicalInspectionCalculator` à partir de l'intervention enregistrée.
 
 ## 4. Attestation d'assurance
 
-- Formulaire d'échéance : bouton **« Lire l'attestation d'assurance… »**.
+- Formulaire d'échéance : bouton **« Lire l'attestation d'assurance… »** ; le fichier choisi rejoint les pièces jointes de l'échéance.
 - `InsuranceTextParser` (pur) : assureur (ligne d'en-tête ou après « assureur »/« compagnie »), période « du jj/mm/aaaa au jj/mm/aaaa » (ou « valable jusqu'au »), numéro de contrat/police, plaque.
 - Attestations belges (certificat international d'assurance / « carte verte », attestation de l'assureur) : mêmes informations, période « du … au … » / « van … tot … ».
 - L'assureur reconnu est rattaché au catalogue des assureurs (§ 6 bis) et enregistré dans le nouveau champ `Deadline.insurer`.
@@ -99,7 +99,7 @@ Résultat : `RegistrationExtraction` (tous champs optionnels, `isEmpty`). Une ru
 ## 7. Belgique
 
 ### Données
-- `Car.countryRaw: String = "FR"` (`Country` : `fr`, `be`) et `Car.beRegionRaw: String?` (`BERegion` : `bruxelles`, `wallonie`, `flandre`). Formulaire voiture : « Pays d'immatriculation » (France / Belgique) et, pour la Belgique, « Région » (obligatoire, car elle fixe le rythme du CT).
+- `Car.countryRaw: String = "fr"` (`Country` : `fr`, `be`) et `Car.beRegionRaw: String?` (`BERegion` : `bruxelles`, `wallonie`, `flandre`). Formulaire voiture : « Pays d'immatriculation » (France / Belgique) et, pour la Belgique, « Région » (obligatoire, car elle fixe le rythme du CT).
 - `Intervention.ctValidUntil: Date?` : date limite de validité lue sur un certificat de visite belge (ou saisie), prioritaire sur le calcul.
 
 ### Plaques
@@ -112,11 +112,11 @@ Résultat : `RegistrationExtraction` (tous champs optionnels, `isEmpty`). Une ru
 |---|---|---|---|
 | France (inchangé) | 4 ans | 2 ans | 2 mois |
 | Belgique – Bruxelles | 4 ans | 1 an | 15 jours |
-| Belgique – Wallonie | 4 ans | 1 an | 15 jours |
-| Belgique – Flandre | 4 ans | 2 ans pour un CT passé depuis le 01/09/2026, 1 an avant | 15 jours |
+| Belgique – Wallonie | 4 ans | 1 an (la prolongation des voitures ≤ 8 ans / ≤ 110 000 km passe par la date imprimée) | 15 jours |
+| Belgique – Flandre | 4 ans | 2 ans pour un CT passé depuis le 01/09/2026, 1 an avant | 2 mois depuis le 01/09/2026, 15 jours avant |
 
 - Si le dernier CT favorable porte un `ctValidUntil`, c'est cette date qui fait foi (évite toute erreur de règle régionale).
-- **À vérifier pendant le plan** (sources officielles régionales) : périodicité en Wallonie après la réforme flamande, délai de représentation après un certificat orange/rouge. Les valeurs du tableau sont les valeurs par défaut si rien ne contredit.
+- Vérifié le 08/12/2026 (presse et assureurs belges, pas de texte officiel consulté) : Wallonie et Bruxelles restent annuelles ; la réforme flamande (biennal, revisite 2 mois) s'applique depuis le 01/09/2026. Le formulaire d'intervention propose une « Date limite de validité » facultative, pré-remplie par la lecture, qui prime sur le tableau.
 - Le guide précise que les règles belges dépendent de la région et que la date du certificat de visite prime.
 
 ### Interface et textes
@@ -137,7 +137,7 @@ Résultat : `RegistrationExtraction` (tous champs optionnels, `isEmpty`). Une ru
 - `CTReportTextParser` (favorable, contre-visite, critique, centre, km), `InsuranceTextParser` (période, « jusqu'au », assureur, contrat).
 - Contrôle de cohérence (normalisation plaque/VIN), `BrandCatalog` et `InsurerCatalog` (alias, accents, inconnue, assets présents).
 - Belgique : `Plate` FR/BE, carte grise belge fictive (P.3 en clair, FR et NL), PV belge vert/orange/rouge et date de validité, attestation belge « van … tot … », `TechnicalInspectionCalculator` pour chaque région (dont la bascule flamande du 01/09/2026) et priorité de `ctValidUntil` ; les tests France existants restent inchangés.
-- Migration fixtures 1.0/1.1/2.0 ; sauvegarde/restauration avec documents du véhicule ; nettoyage des orphelins.
+- Migration fixtures 1.0/1.1/2.0 ; suppression d'une voiture avec ses documents. La sauvegarde copie tout le dossier `Documents` et le nettoyage des orphelins lit tous les `StoredDocument` : les documents du véhicule y sont inclus sans code nouveau.
 
 ## Livraison
 
