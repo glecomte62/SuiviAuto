@@ -41,4 +41,11 @@ enum GarageService {
             .compactMap(\.amountCents)
             .reduce(0, +)
     }
+
+    /// Garage existant de même nom (insensible à la casse, aux accents et aux espaces), sinon nil.
+    static func match(name: String, among garages: [Garage]) -> Garage? {
+        let key = Garage.nameKey(name)
+        guard !key.isEmpty else { return nil }
+        return garages.first { Garage.nameKey($0.name) == key }
+    }
 }
