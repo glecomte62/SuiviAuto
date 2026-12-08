@@ -6,7 +6,9 @@ enum DocumentConsistency {
         if let p = documentPlate, !Plate.key(carPlate).isEmpty, Plate.key(p) != Plate.key(carPlate) {
             return "Ce document semble concerner \(p)."
         }
-        if let v = documentVIN, !Plate.key(carVIN).isEmpty, Plate.key(v) != Plate.key(carVIN) {
+        // VIN comparés après correction des confusions de lecture (O→0, I→1) : une coquille n'avertit pas.
+        func vinKey(_ raw: String) -> String { VIN.corrected(raw) ?? Plate.key(raw) }
+        if let v = documentVIN, !Plate.key(carVIN).isEmpty, vinKey(v) != vinKey(carVIN) {
             return "Ce document semble concerner le VIN \(v)."
         }
         return nil

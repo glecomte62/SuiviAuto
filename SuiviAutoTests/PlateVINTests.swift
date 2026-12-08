@@ -49,4 +49,16 @@ final class PlateVINTests: XCTestCase {
         XCTAssertEqual(VIN.find(in: "E  VF1AAAAA012345678  F.1 1500"), "VF1AAAAA012345678")
         XCTAssertNil(VIN.find(in: "CERTIFICATDIMMATRICULATION"))   // pas assez de chiffres
     }
+
+    func testCommonWordsAreNotBelgianPlates() {
+        for text in ["garantie 5 ans 100 000 km", "1 EUR 100", "Remise 2 TTC 150", "TVA 6 PAR 100", "BTW 6 TVA 210"] {
+            XCTAssertEqual(Plate.detect(in: text).map(\.plate), [], text)
+        }
+    }
+
+    func testPlatesOnVehicleLinesComeFirst() {
+        let found = Plate.detect(in: "Réf. pièce 2-ABC-123\nImmatriculation : 1-XYZ-789\nDevis AB-123-CD")
+        XCTAssertEqual(found.map(\.plate), ["1-XYZ-789", "2-ABC-123", "AB-123-CD"])
+        XCTAssertEqual(Plate.detect(in: "Atelier AB-123-CD\nKenteken 1-XYZ-789").first?.plate, "1-XYZ-789")
+    }
 }

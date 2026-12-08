@@ -10,6 +10,11 @@ final class DraftTests: XCTestCase {
         XCTAssertEqual(DocumentConsistency.warning(documentPlate: nil, documentVIN: "VF1AAAAA012345678",
                                                    carPlate: "", carVIN: "VF1AAAAA099999999"),
                        "Ce document semble concerner le VIN VF1AAAAA012345678.")
+        // Confusions de lecture O/0, I/1 : même VIN, pas d'avertissement.
+        XCTAssertNil(DocumentConsistency.warning(documentPlate: nil, documentVIN: "VF1AAAAAO12345678",
+                                                 carPlate: "", carVIN: "VF1AAAAA012345678"))
+        XCTAssertNil(DocumentConsistency.warning(documentPlate: nil, documentVIN: "VF1AAAAA012345678",
+                                                 carPlate: "", carVIN: "vf1 aaaaa 0I2345678"))
     }
 
     var emptyCar: RegistrationDraft.Fields {
