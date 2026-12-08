@@ -67,8 +67,8 @@ final class InsuranceTextParserTests: XCTestCase {
         let e = parse("Assureur : Mutuelle Imaginaire\nRèglement par prélèvement - paiement ING\nValable jusqu'au 30/06/2027")
         XCTAssertEqual(e.insurer, "Mutuelle Imaginaire")
         // Libellé reconnu par le catalogue : nom du catalogue.
-        XCTAssertEqual(parse("Verzekeraar : KBC").insurer, "KBC Assurances")
-        XCTAssertEqual(parse("Compagnie : axa france sa").insurer, "AXA")
+        XCTAssertEqual(parse("Verzekeraar : AG").insurer, "AG Insurance")
+        XCTAssertEqual(parse("Compagnie : allianz direct sa").insurer, "Allianz Direct")
     }
 
     func testAmbiguousAliasesAreNotSearchedInFreeText() {

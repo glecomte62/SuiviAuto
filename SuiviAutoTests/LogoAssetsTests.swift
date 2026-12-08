@@ -3,10 +3,27 @@ import XCTest
 @testable import SuiviAuto
 
 final class LogoAssetsTests: XCTestCase {
-    func testEveryCatalogEntryHasAnImage() {
-        for entry in BrandCatalog.shared.entries + InsurerCatalog.shared.entries {
-            XCTAssertNotNil(NSImage(named: entry.asset), "image manquante : \(entry.asset)")
+    private var allEntries: [LogoEntry] { BrandCatalog.shared.entries + InsurerCatalog.shared.entries }
+
+    func testEveryDeclaredAssetHasAnImage() {
+        for asset in allEntries.compactMap(\.asset) {
+            XCTAssertNotNil(NSImage(named: asset), "image manquante : \(asset)")
         }
+    }
+
+    /// Aucune image orpheline : chaque dossier .imageset est référencé par une entrée du catalogue.
+    func testNoOrphanImages() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("SuiviAuto/Resources/Assets.xcassets")
+        let used = Set(allEntries.compactMap(\.asset))
+        var found = 0
+        for group in ["BrandLogos", "InsurerLogos"] {
+            let dir = root.appendingPathComponent(group)
+            let names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+                .filter { $0.hasSuffix(".imageset") }.map { String($0.dropLast(".imageset".count)) }
+            for n in names { found += 1; XCTAssertTrue(used.contains(n), "image orpheline : \(n)") }
+        }
+        XCTAssertGreaterThan(found, 0)
     }
 
     func testDeadlineItemsCarryInsurerLogo() throws {
