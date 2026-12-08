@@ -39,6 +39,9 @@ struct InterventionFormView: View {
     @State private var pending = PendingAttachments()
     @State private var showingDetected = false
     @State private var extraction: InvoiceExtraction?
+    @State private var ctExtraction: CTReportExtraction?
+    @State private var hasValidUntil = false
+    @State private var ctValidUntil = Date.now
     @State private var analysisID = UUID()
     @State private var analysisTask: Task<Void, Never>?
     /// Fichier en cours d'analyse : son retrait annule la lecture.
@@ -65,8 +68,9 @@ struct InterventionFormView: View {
             Text(intervention == nil ? "Nouvelle intervention" : "Modifier l'intervention")
                 .font(.title2.bold()).padding([.top, .horizontal])
             if showingDetected {
-                DetectedValuesBanner(values: extraction?.detectedValues, failureMessage: analysisFailure,
-                                         onApply: applyExtraction, onDismiss: dismissExtraction)
+                DetectedValuesBanner(values: ctExtraction?.detectedValues ?? extraction?.detectedValues,
+                                     warnings: ctWarnings, failureMessage: analysisFailure,
+                                     onApply: applyExtraction, onDismiss: dismissExtraction)
                     .padding([.top, .horizontal])
             }
             Form {
@@ -109,6 +113,12 @@ struct InterventionFormView: View {
                     if kind == .controleTechnique {
                         Picker("Résultat du CT", selection: $ctResult) {
                             ForEach(CTResult.allCases) { Text($0.label).tag($0) }
+                        }
+                        Toggle("Date limite de validité indiquée", isOn: $hasValidUntil)
+                        if hasValidUntil {
+                            DatePicker("Valable jusqu'au", selection: $ctValidUntil, displayedComponents: .date)
+                            Text("Prioritaire sur le calcul si elle est cohérente avec la date du contrôle.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Picker("Règle d'entretien", selection: $ruleKey) {
@@ -199,6 +209,7 @@ struct InterventionFormView: View {
         }
         amountText = i.amountCents.map(Money.editString(cents:)) ?? ""
         status = i.status; notes = i.notes; ctResult = i.ctResult ?? .favorable; ruleKey = i.ruleKey ?? ""
+        if let v = i.ctValidUntil { hasValidUntil = true; ctValidUntil = v }
         operations = Set(i.operations); customOperation = i.customOperation
         // Règle supprimée entre-temps : on évite une sélection invalide dans le Picker.
         if !car.rules.contains(where: { $0.key == ruleKey }) { ruleKey = "" }
@@ -256,6 +267,7 @@ struct InterventionFormView: View {
         target.status = status
         target.notes = notes
         target.ctResult = kind == .controleTechnique ? ctResult : nil
+        target.ctValidUntil = kind == .controleTechnique && hasValidUntil ? ctValidUntil : nil
         target.ruleKey = ruleKey.isEmpty ? nil : ruleKey
         target.operations = InterventionDraft.storedOperations(operations, custom: customOperation)
         target.customOperation = customOperation.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -303,27 +315,44 @@ struct InterventionFormView: View {
         analysisID = id
         analyzedURL = url
         extraction = nil
+        ctExtraction = nil
         analysisFailure = nil
         showingDetected = true
+        let isCT = kind == .controleTechnique
         analysisTask = Task {
-            let result: InvoiceExtraction?
+            var result: InvoiceExtraction?
+            var ct: CTReportExtraction?
             do {
-                result = try await InvoiceOCRService.analyze(fileAt: url)
+                if isCT {
+                    let report = try await DocumentTextReader.analyze(fileAt: url, parse: { CTReportTextParser.parse($0) },
+                                                                      isEmpty: { $0.isEmpty })
+                    ct = report
+                    result = report.invoice
+                } else {
+                    result = try await InvoiceOCRService.analyze(fileAt: url)
+                }
             } catch is CancellationError {
                 return
             } catch {
-                result = nil
+                result = nil; ct = nil
             }
             // Une analyse plus récente (ou « Ignorer ») a pris le relais.
             guard !Task.isCancelled, analysisID == id, showingDetected else { return }
             if let result {
                 extraction = result
+                ctExtraction = ct
                 AccessibilityNotification.Announcement("Valeurs détectées").post()
             } else {
                 analysisFailure = "Ce document ne peut pas être lu."
                 AccessibilityNotification.Announcement("Ce document ne peut pas être lu.").post()
             }
         }
+    }
+
+    private var ctWarnings: [String] {
+        guard let ct = ctExtraction else { return [] }
+        return [DocumentConsistency.warning(documentPlate: ct.plate, documentVIN: ct.vin,
+                                            carPlate: car.plate, carVIN: car.vin)].compactMap { $0 }
     }
 
     private func applyExtraction() {
@@ -334,6 +363,14 @@ struct InterventionFormView: View {
             availableRuleKeys: ruleKeys)
         date = fields.date; mileageText = fields.mileageText; amountText = fields.amountText
         operations = fields.operations; ruleKey = fields.ruleKey
+        if let ct = ctExtraction {
+            if let r = ct.result { ctResult = r }
+            if let v = ct.validUntil { hasValidUntil = true; ctValidUntil = v }
+            if let center = ct.center, case .none = garageChoice {
+                if let g = GarageService.match(name: center, among: garages) { garageChoice = .garage(g) }
+                else if notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { notes = "Centre : \(center)" }
+            }
+        }
         dismissExtraction()
     }
 
@@ -345,5 +382,6 @@ struct InterventionFormView: View {
         analysisID = UUID()
         showingDetected = false
         extraction = nil
+        ctExtraction = nil
     }
 }
