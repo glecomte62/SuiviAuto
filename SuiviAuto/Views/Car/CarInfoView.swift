@@ -18,6 +18,8 @@ struct CarInfoView: View {
                 }
                 Card(tint: Color(hex: car.colorHex)) {
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                        row("Pays", car.country.label)
+                        if car.country == .be { row("Région", car.beRegion?.label ?? "—") }
                         row("Immatriculation", car.plate)
                         row("N° VIN", car.vin)
                         row("1re immatriculation", Fmt.date(car.firstRegistrationDate))
