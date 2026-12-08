@@ -8,7 +8,8 @@ final class StubURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         do {
-            let (response, data) = try Self.handler!(request)
+            guard let handler = Self.handler else { throw URLError(.resourceUnavailable) }
+            let (response, data) = try handler(request)
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
             client?.urlProtocolDidFinishLoading(self)
@@ -22,9 +23,15 @@ final class StubURLProtocol: URLProtocol {
 final class VINDecoderTests: XCTestCase {
     var session: URLSession!
     override func setUp() {
+        StubURLProtocol.handler = nil
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
         session = URLSession(configuration: config)
+    }
+    override func tearDown() {
+        StubURLProtocol.handler = nil
+        session.invalidateAndCancel()
+        session = nil
     }
 
     /// Extrait d'une réponse vPIC (VIN inventé).
@@ -71,5 +78,20 @@ final class VINDecoderTests: XCTestCase {
         }
         do { _ = try await VINDecoder.decode("VF1AAAAA012345678", session: session); XCTFail() }
         catch { XCTAssertEqual(error as? VINDecoder.DecodeError, .noInformation) }
+    }
+
+    func testTimeoutMapsToFailed() async {
+        StubURLProtocol.handler = { _ in throw URLError(.timedOut) }
+        do { _ = try await VINDecoder.decode("VF1AAAAA012345678", session: session); XCTFail() }
+        catch { XCTAssertEqual(error as? VINDecoder.DecodeError, .failed) }
+    }
+
+    func testInvalidVINIsRejectedWithoutRequest() async {
+        StubURLProtocol.handler = { _ in XCTFail("aucune requête attendue"); throw URLError(.badURL) }
+        for vin in ["", "ABC", "VF1AAAAAO12345678", "VF1AAAAA012345678/../x"] {
+            do { _ = try await VINDecoder.decode(vin, session: session); XCTFail(vin) }
+            catch { XCTAssertEqual(error as? VINDecoder.DecodeError, .invalid, vin) }
+        }
+        XCTAssertEqual(VINDecoder.DecodeError.invalid.errorDescription, "Ce numéro VIN n'est pas valide.")
     }
 }

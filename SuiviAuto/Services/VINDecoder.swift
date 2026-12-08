@@ -41,9 +41,10 @@ extension VINInfo: DetectedValuesConvertible {
 /// Seul accès à Internet de l'app, et uniquement sur demande : envoie le VIN, rien d'autre.
 enum VINDecoder {
     enum DecodeError: LocalizedError, Equatable {
-        case offline, failed, noInformation
+        case invalid, offline, failed, noInformation
         var errorDescription: String? {
             switch self {
+            case .invalid: "Ce numéro VIN n'est pas valide."
             case .offline: "Pas de connexion à Internet."
             case .failed: "Le service de décodage ne répond pas. Réessayez plus tard."
             case .noInformation: "Aucune information pour ce VIN."
@@ -55,7 +56,13 @@ enum VINDecoder {
         URL(string: "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/\(vin)?format=json")!
     }
 
-    static func decode(_ vin: String, session: URLSession = .shared) async throws -> VINInfo {
+    /// Session éphémère : ni cache, ni cookies, ni identifiants conservés.
+    static let defaultSession = URLSession(configuration: .ephemeral)
+
+    /// Lève `.invalid` sans aucune requête si le VIN n'a pas le bon format.
+    static func decode(_ raw: String, session: URLSession = defaultSession) async throws -> VINInfo {
+        guard VIN.isValid(raw) else { throw DecodeError.invalid }
+        let vin = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let request = URLRequest(url: url(for: vin), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         let data: Data
         let response: URLResponse
