@@ -104,6 +104,10 @@ struct SuiviAutoApp: App {
                     .disabled(appState.isPresentingSheet)
             }
             CommandGroup(replacing: .importExport) {
+                Button("Importer des documents…") { DocumentImportPanel.choose(appState: appState) }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(appState.isPresentingSheet)
+                Divider()
                 Button("Exporter une sauvegarde…") { BackupActions.exportBackup(container: container, appState: appState) }
                 Button("Importer une sauvegarde…") { BackupActions.importBackup(appState: appState) }
                 Divider()

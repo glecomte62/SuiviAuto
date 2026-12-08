@@ -53,6 +53,23 @@ struct ContentView: View {
                 DashboardChartsView(cars: cars)
             }
         }
+        .toolbar {
+            ToolbarItem {
+                Button { DocumentImportPanel.choose(appState: appState) } label: {
+                    Label("Importer des documents", systemImage: "square.and.arrow.down.on.square")
+                }
+                .help("Importer des documents (⇧⌘I)")
+                .disabled(appState.isPresentingSheet)
+            }
+        }
+        // Dépôt n'importe où dans la fenêtre : les zones de dépôt plus profondes (photo de la voiture,
+        // pièces jointes, documents du véhicule) gardent la priorité. Ignoré si une feuille est ouverte.
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty, !appState.isPresentingSheet else { return false }
+            appState.importURLs = files
+            return true
+        }
         .onChange(of: selection) { selectedIntervention = nil }
         // Une sélection d'un onglet peut être absente de l'autre (ex. un devis n'est pas dans le carnet).
         .onChange(of: carTab) { selectedIntervention = nil }
@@ -81,6 +98,12 @@ struct ContentView: View {
         .sheet(isPresented: Binding(get: { appState.showingNewReading && selectedCar != nil },
                                     set: { appState.showingNewReading = $0 })) {
             if let car = selectedCar { ReadingFormView(car: car) }
+        }
+        .sheet(isPresented: Binding(get: { appState.importURLs != nil },
+                                    set: { if !$0 { appState.importURLs = nil } })) {
+            if let urls = appState.importURLs {
+                DocumentImportView(urls: urls, defaultCar: selectedCar?.uuid)
+            }
         }
         .alert("Erreur", isPresented: Binding(get: { appState.errorMessage != nil },
                                                set: { if !$0 { appState.errorMessage = nil } })) {
