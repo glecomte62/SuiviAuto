@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 @testable import SuiviAuto
 
@@ -38,5 +39,12 @@ final class DocumentTextReaderTests: XCTestCase {
                                                          parse: { $0.contains("TTC") ? 1 : 0 },
                                                          isEmpty: { $0 == 0 })
         XCTAssertEqual(value, 1)
+    }
+
+    func testRecognitionLanguagesIncludeDutch() {
+        let languages = DocumentTextReader.recognitionLanguages
+        XCTAssertEqual(languages.first, "fr-FR")
+        let supported = (try? VNRecognizeTextRequest().supportedRecognitionLanguages()) ?? []
+        if supported.contains("nl-NL") { XCTAssertTrue(languages.contains("nl-NL")) }
     }
 }

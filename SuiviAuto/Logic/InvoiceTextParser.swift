@@ -17,7 +17,7 @@ enum InvoiceTextParser {
     /// Mois abrégés ou complets, reconnus par leur début.
     private static let monthPrefixes = ["jan", "fev", "mar", "avr", "mai", "juin", "juil", "aou", "sep", "oct", "nov", "dec"]
     /// Mots qui annoncent une autre date que celle de la facture (mise en circulation, échéance, validité, téléphone).
-    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile|geldig"#)
+    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile|geldig|inschrijving|ingebruikname|vervaldatum"#)
         .wordBoundaryKind(.simple)
     private static let invoiceDateMarker = try! Regex(#"date|facture|devis|, le "#)
 

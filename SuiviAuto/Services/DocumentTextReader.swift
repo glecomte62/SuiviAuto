@@ -15,6 +15,13 @@ enum DocumentTextReader {
     /// (« Numérisé avec CamScanner »…) : on lit l'image.
     static let minTextLayerCharsPerPage = 20
     private static let maxRenderSide: CGFloat = 4000
+    /// Langues de Vision : français d'abord, néerlandais pour les documents belges (si Vision le prend en charge).
+    static let recognitionLanguages: [String] = {
+        let wanted = ["fr-FR", "nl-NL"]
+        guard let supported = try? VNRecognizeTextRequest().supportedRecognitionLanguages() else { return ["fr-FR"] }
+        let kept = wanted.filter(supported.contains)
+        return kept.first == "fr-FR" ? kept : ["fr-FR"]
+    }()
 
     /// `isUseful` : vrai si le texte contient ce que l'appelant cherche. La couche texte d'un PDF n'est retenue
     /// que si elle est utile et assez fournie ; sinon on lit l'image, sauf si cette lecture n'apporte rien d'utile.
@@ -90,7 +97,7 @@ enum DocumentTextReader {
     private static func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
-        request.recognitionLanguages = ["fr-FR"]
+        request.recognitionLanguages = recognitionLanguages
         request.usesLanguageCorrection = true
         try VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:]).perform([request])
         let fragments = (request.results ?? []).compactMap { obs -> (text: String, rect: CGRect)? in
