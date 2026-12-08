@@ -32,6 +32,13 @@ Prérequis : Xcode 27+, `brew install xcodegen`.
 
 ⇧⌘N nouvelle voiture · ⌘N nouvelle intervention · ⌘K relevé km · ⌥⌘N nouveau garage · Espace : Coup d'œil sur un document
 
+## Logos
+
+Logos des constructeurs et des assureurs, utilisés uniquement pour identifier la marque de la voiture ou l'assureur
+de l'utilisateur. Ce sont des marques déposées de leurs propriétaires respectifs ; SuiviAuto n'est affilié à aucun d'eux.
+Fichiers issus de Wikimedia Commons : provenance et licence de chacun dans [docs/brand-logos-sources.md](docs/brand-logos-sources.md).
+Ajouter un logo : `scripts/add-logo.sh BrandLogos brand-<marque> "<fichier Commons>.svg"`, puis l'entrée dans `SuiviAuto/Logic/LogoCatalog.swift`.
+
 ## Un problème, une idée ?
 
 [Signaler un problème ou proposer une idée](https://github.com/glecomte62/SuiviAuto/issues/new/choose) — sans informations personnelles, la page est publique.

@@ -25,14 +25,18 @@ final class LogoCatalogTests: XCTestCase {
     func testInsurerMatching() {
         XCTAssertEqual(InsurerCatalog.logoName(for: "maif"), "insurer-maif")
         XCTAssertEqual(InsurerCatalog.logoName(for: "Crédit Agricole"), "insurer-pacifica")
-        XCTAssertEqual(InsurerCatalog.logoName(for: "AG"), "insurer-ag-insurance")
-        XCTAssertEqual(InsurerCatalog.logoName(for: "P&V"), "insurer-p-and-v")
+        XCTAssertEqual(InsurerCatalog.logoName(for: "cic"), "insurer-credit-mutuel")
+        XCTAssertEqual(InsurerCatalog.logoName(for: "KBC Verzekeringen"), "insurer-kbc")
         XCTAssertNil(InsurerCatalog.logoName(for: "Assurances Inconnues"))
     }
 
     func testFindInsurerInText() {
+        // Le plus long à position égale (catalogue de test : les deux noms n'ont pas tous deux un logo).
+        let catalog = LogoCatalog(entries: [.init(asset: "a", name: "Allianz", aliases: []),
+                                            .init(asset: "b", name: "Allianz Direct", aliases: [])])
         let text = "ATTESTATION D'ASSURANCE\nAllianz Direct - 1 cours Michelet\nContrat n° 123456"
-        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: text)?.name, "Allianz Direct")   // le plus long à position égale
+        XCTAssertEqual(catalog.entry(foundIn: text)?.name, "Allianz Direct")
+        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: text)?.name, "Allianz")
         XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "Certificat international - ETHIAS SA")?.name, "Ethias")
         XCTAssertNil(InsurerCatalog.shared.entry(foundIn: "Attestation"))
     }
@@ -40,8 +44,8 @@ final class LogoCatalogTests: XCTestCase {
     func testExactOnlyAliasesAreNotSearchedInText() {
         XCTAssertNil(InsurerCatalog.shared.entry(foundIn: "Paiement ING le 1 april"))
         XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "ING Assurances")?.name, "ING")
-        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "AG", includingExactOnly: true)?.name, "AG Insurance")
-        XCTAssertEqual(InsurerCatalog.shared.entry(for: "April")?.name, "April")
+        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "CIC", includingExactOnly: true)?.name, "Assurances du Crédit Mutuel")
+        XCTAssertEqual(InsurerCatalog.shared.entry(for: "ING")?.name, "ING")
         XCTAssertEqual(InsurerCatalog.shared.entry(for: "CIC")?.name, "Assurances du Crédit Mutuel")
         // Les alias réservés à la correspondance exacte appartiennent bien à leur entrée.
         for e in InsurerCatalog.shared.entries {

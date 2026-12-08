@@ -16,10 +16,13 @@ struct CarSummaryView: View {
                 CarPhotoView(car: car)
                 Card(tint: tint) {
                     HStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(car.name).font(.title.bold())
-                            Text([car.brand, car.modelName, car.plate].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            if let asset = BrandCatalog.logoName(for: car.brand) { LogoImage(asset: asset, size: 36) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(car.name).font(.title.bold())
+                                Text([car.brand, car.modelName, car.plate].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         Spacer()
                     }

@@ -32,6 +32,7 @@ struct DueItemRow: View {
         HStack(spacing: 10) {
             Circle().fill(Color(hex: item.carColorHex).gradient).frame(width: 12, height: 12)
                 .shadow(radius: 1, y: 1)
+            if let asset = item.logoAsset { LogoImage(asset: asset, size: 22) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label).fontWeight(.semibold)
                 Text([showCar ? item.carName : nil, item.whenText, item.detail].compactMap { $0 }.joined(separator: " · "))

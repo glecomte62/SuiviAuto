@@ -21,6 +21,11 @@ struct CarAvatar: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(tint, lineWidth: 2))
         .shadow(color: tint.opacity(0.45), radius: 3, y: 2)
+        .overlay(alignment: .bottomTrailing) {
+            if size >= 24, let asset = BrandCatalog.logoName(for: car.brand) {
+                LogoImage(asset: asset, size: size * 0.42).offset(x: size * 0.12, y: size * 0.12)
+            }
+        }
         .accessibilityHidden(true)
     }
 }

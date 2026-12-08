@@ -16,6 +16,8 @@ struct DueItem: Identifiable, Equatable {
     let dueKm: Int?
     let status: DueStatus
     let source: Source
+    /// Logo affiché à côté de l'élément (assureur d'une échéance).
+    var logoAsset: String? = nil
 
     /// Tri : date croissante, sans date en dernier. À date égale : statut le plus grave d'abord,
     /// puis nom de voiture, libellé, identifiant. Sans date : par identifiant.
@@ -86,7 +88,8 @@ enum DueAggregator {
                                             estimator: estimator, now: now, calendar: calendar)
             result.append(DueItem(id: "deadline-\(deadline.uuid.uuidString)", carName: car.name, carColorHex: car.colorHex,
                                   label: deadline.label, detail: deadline.notes.isEmpty ? nil : deadline.notes,
-                                  dueDate: due.dueDate, dueKm: due.dueKm, status: due.status, source: .deadline))
+                                  dueDate: due.dueDate, dueKm: due.dueKm, status: due.status, source: .deadline,
+                                  logoAsset: InsurerCatalog.logoName(for: deadline.insurer)))
         }
 
         return result.sorted(by: DueItem.byDate)

@@ -11,9 +11,12 @@ struct CarInfoView: View {
             VStack(spacing: 14) {
                 CarPhotoView(car: car)
                 Card(tint: Color(hex: car.colorHex)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(car.name).font(.title2.bold())
-                        Text("\(car.brand) \(car.modelName)").foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        if let asset = BrandCatalog.logoName(for: car.brand) { LogoImage(asset: asset, size: 36) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(car.name).font(.title2.bold())
+                            Text("\(car.brand) \(car.modelName)").foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Card(tint: Color(hex: car.colorHex)) {
