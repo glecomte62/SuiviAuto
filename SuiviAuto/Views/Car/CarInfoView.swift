@@ -30,6 +30,7 @@ struct CarInfoView: View {
                         row("Interventions", "\(car.interventions.count)")
                     }
                 }
+                VehicleDocumentsCard(car: car)
                 HStack {
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                     Spacer()
