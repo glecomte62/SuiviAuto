@@ -37,7 +37,13 @@ enum RegistrationTextParser {
         "U.1", "U.2", "V.7", "V.9", "X.1", "Y.1", "Y.2", "Y.3", "Y.4", "Y.5", "Y.6", "Z.1",
     ]
     /// Segment de colonne qui commence par un code : « D.1 RENAULT », « (E) VF1… », « P.3: GO », « A ».
+    /// Appliqué au segment d'origine sans tenir compte de la casse : la valeur est prise telle quelle
+    /// (mettre en majuscules peut changer sa longueur : « ß » → « SS »).
     private static let codeSegment = try! Regex(#"^\(?([A-Z](?:\.\d{1,2}){0,3})\)?(?![\p{L}\p{N}.])\s*[:.]?\s*(.*)$"#)
+        .ignoresCase()
+    /// Valeur d'une rubrique à une lettre qui ressemble à la suite d'un modèle (« A 180 », « C 220 d ») :
+    /// deux ou trois chiffres, puis rien ou un mot.
+    private static let modelNumber = try! Regex(#"^\d{2,3}(?:\s.*)?$"#)
 
     static func parse(_ text: String, calendar: Calendar = .current) -> RegistrationExtraction {
         let fields = rubrics(in: text)
@@ -53,41 +59,69 @@ enum RegistrationTextParser {
         return e
     }
 
-    /// Valeur de chaque rubrique : la suite du segment, sinon le premier segment sans code de la ligne suivante.
+    /// Valeur de chaque rubrique : la suite du segment ; sinon le premier segment sans code qui suit sur la même ligne ;
+    /// sinon (rubrique restée vide en fin de ligne) le premier segment sans code de la ligne suivante.
     static func rubrics(in text: String) -> [String: String] {
         var fields: [String: String] = [:]
+        /// Rubriques vides de la ligne précédente.
         var waiting: [String] = []
         for line in text.components(separatedBy: .newlines) {
-            var waitingNext: [String] = []
+            /// Rubriques vides de cette ligne, servies en premier.
+            var pending: [String] = []
             let segments = line.components(separatedBy: TextLayout.columnSeparator)
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty }
-            for segment in segments {
-                if let m = segment.uppercased().wholeMatch(of: codeSegment),
-                   let code = m.output[1].substring.map(String.init), knownCodes.contains(code) {
-                    let value = String(segment.dropFirst(segment.count - (m.output[2].substring?.count ?? 0)))
-                        .trimmingCharacters(in: .whitespaces)
-                    if value.isEmpty { waitingNext.append(code) }
-                    else if fields[code] == nil { fields[code] = value }
-                } else if !waiting.isEmpty {
-                    let code = waiting.removeFirst()
-                    if fields[code] == nil { fields[code] = segment }
-                }
+            func fillWaited(with value: String) -> Bool {
+                let code: String
+                if !pending.isEmpty { code = pending.removeFirst() }
+                else if !waiting.isEmpty { code = waiting.removeFirst() }
+                else { return false }
+                if fields[code] == nil { fields[code] = value }
+                return true
             }
-            waiting = waitingNext
+            for segment in segments {
+                guard let (code, value) = codedSegment(segment) else {
+                    _ = fillWaited(with: segment)
+                    continue
+                }
+                // « A 180 » sous un « D.3 » isolé : c'est le modèle attendu, pas la rubrique A.
+                if code.count == 1, value.wholeMatch(of: modelNumber) != nil, fillWaited(with: segment) { continue }
+                if value.isEmpty { pending.append(code) }
+                else if fields[code] == nil { fields[code] = value }
+            }
+            waiting = pending
         }
         return fields
     }
 
+    /// Code (en majuscules) et valeur d'un segment qui commence par une rubrique connue.
+    private static func codedSegment(_ segment: String) -> (code: String, value: String)? {
+        guard let m = segment.wholeMatch(of: codeSegment),
+              let code = m.output[1].substring.map({ String($0).uppercased() }), knownCodes.contains(code) else { return nil }
+        let value = (m.output[2].substring.map(String.init) ?? "").trimmingCharacters(in: .whitespaces)
+        return (code, value)
+    }
+
+    /// Énergie de la rubrique P.3 (code ou mots, français ou néerlandais). Deux énergies dont l'électricité
+    /// (« Benzine/Elektriciteit ») → hybride. « FE » (superéthanol E85) → essence ; « GN » (gaz naturel) → nil :
+    /// aucune catégorie ne lui correspond, l'utilisateur choisit.
     static func fuel(from raw: String?) -> FuelType? {
-        guard let raw, let token = MaintenanceOperation.fold(raw).split(separator: " ").first else { return nil }
+        guard let raw else { return nil }
+        let tokens = MaintenanceOperation.fold(raw).split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        guard let first = tokens.first else { return nil }
+        let energies = Set(tokens.compactMap(energy))
+        if energies.contains(.electrique), energies.count >= 2 { return .hybride }
+        return energy(first)
+    }
+
+    private static func energy(_ token: String) -> FuelType? {
         switch token {
-        case "es", "essence", "benzine": return .essence
-        case "go", "diesel", "gazole": return .diesel
-        case "eh", "ee", "gh", "gl", "hybride", "hybrid": return .hybride
-        case "el", "electricite", "elektriciteit", "electrique": return .electrique
-        case "gp", "gpl", "lpg", "eg": return .gpl
-        default: return nil
+        case "es", "essence", "benzine", "fe": .essence
+        case "go", "diesel", "gazole": .diesel
+        case "eh", "ee", "gh", "gl", "hybride", "hybrid": .hybride
+        case "el", "electricite", "elektriciteit", "electrique": .electrique
+        case "gp", "gpl", "lpg", "eg": .gpl
+        default: nil
         }
     }
 

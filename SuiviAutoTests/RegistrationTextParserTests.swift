@@ -50,7 +50,7 @@ final class RegistrationTextParserTests: XCTestCase {
     func testFuelCodes() {
         let cases: [(String, FuelType?)] = [("ES", .essence), ("GO", .diesel), ("EH", .hybride), ("EE", .hybride),
                                             ("EL", .electrique), ("Elektriciteit", .electrique), ("GP", .gpl),
-                                            ("LPG", .gpl), ("EG", .gpl), ("FE", nil)]
+                                            ("LPG", .gpl), ("EG", .gpl), ("FE", .essence), ("GN", nil)]
         for (raw, expected) in cases {
             XCTAssertEqual(RegistrationTextParser.fuel(from: raw), expected, raw)
         }
@@ -79,5 +79,48 @@ final class RegistrationTextParserTests: XCTestCase {
         let e = RegistrationTextParser.parse(french, calendar: T.calendar)
         XCTAssertEqual(e.detectedValues.map(\.label),
                        ["Immatriculation", "Pays", "1re immatriculation", "Marque", "Modèle", "N° VIN", "Carburant"])
+    }
+
+    func testLoneCodeTakesNextSegmentOnSameLine() {
+        let e = RegistrationTextParser.parse("D.1   RENAULT   D.3   CLIO\nE   VF1AAAAA012345678", calendar: T.calendar)
+        XCTAssertEqual(e.brand, "Renault")
+        XCTAssertEqual(e.model, "Clio")
+        XCTAssertEqual(e.vin, "VF1AAAAA012345678")
+    }
+
+    func testHeaderRowOfCodesThenValues() {
+        let e = RegistrationTextParser.parse("D.1   D.3\nRENAULT   CLIO", calendar: T.calendar)
+        XCTAssertEqual(e.brand, "Renault")
+        XCTAssertEqual(e.model, "Clio")
+    }
+
+    func testValueWhoseUppercaseChangesLength() {
+        // « ß » devient « SS » en majuscules : la valeur doit être prise telle quelle, sans plantage.
+        let e = RegistrationTextParser.parse("D.3 Straße", calendar: T.calendar)
+        XCTAssertNotNil(e.model)
+        XCTAssertTrue(e.model?.localizedCaseInsensitiveContains("straße") == true, e.model ?? "nil")
+        _ = RegistrationTextParser.parse("D.3 ßßßßß", calendar: T.calendar)
+        _ = RegistrationTextParser.parse("D.1 ﬁat   D.3 ﬁﬁ", calendar: T.calendar)
+    }
+
+    func testMercedesModelOnLineAfterLoneCode() {
+        let e = RegistrationTextParser.parse("D.1 MERCEDES-BENZ   D.3\nA 180\nB 02/05/2019", calendar: T.calendar)
+        XCTAssertEqual(e.brand, "Mercedes-Benz")
+        XCTAssertEqual(e.model, "A 180")
+        XCTAssertEqual(e.firstRegistration, T.date("2019-05-02"))
+        XCTAssertNil(e.plate)
+    }
+
+    func testDateAfterLoneCodeStaysARubric() {
+        // « B 02/05/2019 » reste la rubrique B, même si une valeur est attendue.
+        let e = RegistrationTextParser.parse("D.3\nB 02/05/2019", calendar: T.calendar)
+        XCTAssertEqual(e.firstRegistration, T.date("2019-05-02"))
+    }
+
+    func testTwoEnergiesIncludingElectricIsHybrid() {
+        XCTAssertEqual(RegistrationTextParser.fuel(from: "Benzine/Elektriciteit"), .hybride)
+        XCTAssertEqual(RegistrationTextParser.fuel(from: "Essence/Électricité"), .hybride)
+        XCTAssertEqual(RegistrationTextParser.fuel(from: "Diesel / Electricite"), .hybride)
+        XCTAssertEqual(RegistrationTextParser.fuel(from: "Essence/Benzine"), .essence)
     }
 }
