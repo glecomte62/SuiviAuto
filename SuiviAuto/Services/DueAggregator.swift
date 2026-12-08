@@ -38,10 +38,12 @@ enum DueAggregator {
     static func ctDue(for car: Car, calendar: Calendar = .current) -> CTDue {
         let records = car.interventions.compactMap { i -> CTRecord? in
             guard i.status == .facture, i.kind == .controleTechnique, let result = i.ctResult else { return nil }
-            return CTRecord(date: i.date, result: result)
+            return CTRecord(date: i.date, result: result, validUntil: i.ctValidUntil)
         }
         return TechnicalInspectionCalculator.nextDue(firstRegistration: car.firstRegistrationDate,
-                                                     records: records, calendar: calendar)
+                                                     records: records,
+                                                     rule: .for(country: car.country, region: car.beRegion),
+                                                     calendar: calendar)
     }
 
     static func ruleDue(_ rule: MaintenanceRule, car: Car, estimator: MileageEstimator,
