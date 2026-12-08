@@ -17,7 +17,7 @@ enum InvoiceTextParser {
     /// Mois abrégés ou complets, reconnus par leur début.
     private static let monthPrefixes = ["jan", "fev", "mar", "avr", "mai", "juin", "juil", "aou", "sep", "oct", "nov", "dec"]
     /// Mots qui annoncent une autre date que celle de la facture (mise en circulation, échéance, validité, téléphone).
-    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile"#)
+    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile|geldig"#)
         .wordBoundaryKind(.simple)
     private static let invoiceDateMarker = try! Regex(#"date|facture|devis|, le "#)
 
@@ -65,6 +65,11 @@ enum InvoiceTextParser {
             }
         }
         return preferred.first ?? others.first
+    }
+
+    /// Toutes les dates valides d'une ligne (texte brut), dans l'ordre. Sans filtre de contexte ni de date limite.
+    static func allDates(in line: String, calendar: Calendar = .current, now: Date = .now) -> [Date] {
+        dates(in: MaintenanceOperation.foldCaseAndAccents(line), calendar: calendar, now: now).compactMap(\.date)
     }
 
     /// Dates d'une ligne dans l'ordre où elles apparaissent (`date` nil si la date est invalide).
