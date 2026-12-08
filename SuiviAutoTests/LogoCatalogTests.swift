@@ -37,6 +37,18 @@ final class LogoCatalogTests: XCTestCase {
         XCTAssertNil(InsurerCatalog.shared.entry(foundIn: "Attestation"))
     }
 
+    func testExactOnlyAliasesAreNotSearchedInText() {
+        XCTAssertNil(InsurerCatalog.shared.entry(foundIn: "Paiement ING le 1 april"))
+        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "ING Assurances")?.name, "ING")
+        XCTAssertEqual(InsurerCatalog.shared.entry(foundIn: "AG", includingExactOnly: true)?.name, "AG Insurance")
+        XCTAssertEqual(InsurerCatalog.shared.entry(for: "April")?.name, "April")
+        XCTAssertEqual(InsurerCatalog.shared.entry(for: "CIC")?.name, "Assurances du Crédit Mutuel")
+        // Les alias réservés à la correspondance exacte appartiennent bien à leur entrée.
+        for e in InsurerCatalog.shared.entries {
+            XCTAssertTrue(e.exactOnly.isSubset(of: Set([e.name] + e.aliases)), e.name)
+        }
+    }
+
     func testCatalogsHaveUniqueAssetsAndKeys() {
         for catalog in [BrandCatalog.shared, InsurerCatalog.shared] {
             let assets = catalog.entries.map(\.asset)

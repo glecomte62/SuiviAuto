@@ -6,6 +6,9 @@ struct LogoEntry: Equatable {
     /// Nom affiché.
     let name: String
     let aliases: [String]
+    /// Nom ou alias trop court ou ambigu (« AG », « ING », « April ») : reconnu quand c'est toute la valeur
+    /// (`entry(for:)`) ou dans une valeur annoncée par un libellé, jamais cherché dans un texte libre.
+    var exactOnly: Set<String> = []
 }
 
 struct LogoCatalog {
@@ -24,11 +27,12 @@ struct LogoCatalog {
 
     /// Entrée dont le nom (ou un alias) apparaît le plus tôt dans le texte, en mots entiers ;
     /// à position égale, la plus longue (« Allianz Direct » plutôt qu'« Allianz »).
-    func entry(foundIn text: String) -> LogoEntry? {
+    /// `includingExactOnly` : cherche aussi les alias ambigus (texte déjà annoncé par un libellé).
+    func entry(foundIn text: String, includingExactOnly: Bool = false) -> LogoEntry? {
         let haystack = " " + MaintenanceOperation.fold(text) + " "
         var best: (offset: Int, length: Int, entry: LogoEntry)?
         for e in entries {
-            for alias in [e.name] + e.aliases {
+            for alias in [e.name] + e.aliases where includingExactOnly || !e.exactOnly.contains(alias) {
                 let needle = " " + MaintenanceOperation.fold(alias) + " "
                 guard needle.count > 2, let r = haystack.range(of: needle) else { continue }
                 let offset = haystack.distance(from: haystack.startIndex, to: r.lowerBound)
@@ -117,24 +121,24 @@ enum InsurerCatalog {
         .init(asset: "insurer-leocare", name: "Leocare", aliases: []),
         .init(asset: "insurer-ornikar", name: "Ornikar Assurance", aliases: ["Ornikar"]),
         .init(asset: "insurer-amaguiz", name: "Amaguiz", aliases: []),
-        .init(asset: "insurer-april", name: "April", aliases: []),
+        .init(asset: "insurer-april", name: "April", aliases: [], exactOnly: ["April"]),
         .init(asset: "insurer-thelem", name: "Thélem", aliases: ["Thélem Assurances"]),
         .init(asset: "insurer-mutuelle-de-poitiers", name: "Mutuelle de Poitiers", aliases: []),
         .init(asset: "insurer-mapa", name: "MAPA", aliases: []),
         .init(asset: "insurer-macsf", name: "MACSF", aliases: []),
-        .init(asset: "insurer-credit-mutuel", name: "Assurances du Crédit Mutuel", aliases: ["Crédit Mutuel", "ACM", "CIC"]),
+        .init(asset: "insurer-credit-mutuel", name: "Assurances du Crédit Mutuel", aliases: ["Crédit Mutuel", "ACM", "CIC"], exactOnly: ["ACM", "CIC"]),
         .init(asset: "insurer-bpce", name: "BPCE Assurances", aliases: ["Banque Populaire", "Caisse d'Épargne"]),
         .init(asset: "insurer-lcl", name: "LCL", aliases: []),
         .init(asset: "insurer-sogessur", name: "Sogessur", aliases: ["Société Générale Assurances"]),
         .init(asset: "insurer-euro-assurance", name: "Euro-Assurance", aliases: []),
         .init(asset: "insurer-swisslife", name: "Swiss Life", aliases: []),
         // Belgique
-        .init(asset: "insurer-ag-insurance", name: "AG Insurance", aliases: ["AG", "BNP Paribas Fortis"]),
+        .init(asset: "insurer-ag-insurance", name: "AG Insurance", aliases: ["AG", "BNP Paribas Fortis"], exactOnly: ["AG"]),
         .init(asset: "insurer-ethias", name: "Ethias", aliases: []),
         .init(asset: "insurer-kbc", name: "KBC Assurances", aliases: ["KBC", "KBC Verzekeringen"]),
         .init(asset: "insurer-belfius", name: "Belfius Assurances", aliases: ["Belfius"]),
         .init(asset: "insurer-dvv", name: "DVV", aliases: ["Les AP", "DVV Verzekeringen"]),
-        .init(asset: "insurer-p-and-v", name: "P&V", aliases: ["P&V Assurances"]),
+        .init(asset: "insurer-p-and-v", name: "P&V", aliases: ["P&V Assurances"], exactOnly: ["P&V"]),
         .init(asset: "insurer-vivium", name: "Vivium", aliases: []),
         .init(asset: "insurer-baloise", name: "Baloise", aliases: ["Baloise Insurance", "Helvetia"]),
         .init(asset: "insurer-federale", name: "Fédérale Assurance", aliases: ["Federale Verzekering", "Les Assurances Fédérales"]),
@@ -143,7 +147,7 @@ enum InsurerCatalog {
         .init(asset: "insurer-touring", name: "Touring Assurances", aliases: ["Touring"]),
         .init(asset: "insurer-argenta", name: "Argenta", aliases: []),
         .init(asset: "insurer-fidea", name: "Fidea", aliases: []),
-        .init(asset: "insurer-ing", name: "ING", aliases: ["ING Assurances"]),
+        .init(asset: "insurer-ing", name: "ING", aliases: ["ING Assurances"], exactOnly: ["ING"]),
         .init(asset: "insurer-crelan", name: "Crelan", aliases: []),
     ])
 
