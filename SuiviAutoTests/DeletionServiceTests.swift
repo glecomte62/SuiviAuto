@@ -40,6 +40,18 @@ final class DeletionServiceTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<StoredDocument>()), 0)
     }
 
+    func testDeleteCarRemovesVehicleDocumentFiles() throws {
+        let (car, _, _) = try makeCarWithDocument()
+        let src = root.appendingPathComponent("cg.pdf")
+        try Data("cg".utf8).write(to: src)
+        let doc = try store.importFile(at: src)
+        ctx.insert(doc); doc.car = car
+        try ctx.save()
+        let url = store.url(for: doc)
+        try DeletionService.delete(car, in: ctx, store: store)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
     func testDeleteInterventionRemovesFiles() throws {
         let (car, i, doc) = try makeCarWithDocument()
         let url = store.url(for: doc)

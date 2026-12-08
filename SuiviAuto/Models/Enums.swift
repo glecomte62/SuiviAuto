@@ -73,3 +73,26 @@ enum CarPalette {
     static let colors = ["#2E86AB", "#E4572E", "#17BEBB", "#F18F01", "#76B041", "#A23B72", "#FFC914", "#5B5F97"]
     static func color(forIndex i: Int) -> String { colors[((i % colors.count) + colors.count) % colors.count] }
 }
+
+enum Country: String, CaseIterable, Identifiable, Codable {
+    case fr, be
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .fr: "France"
+        case .be: "Belgique"
+        }
+    }
+}
+
+enum BERegion: String, CaseIterable, Identifiable, Codable {
+    case bruxelles, wallonie, flandre
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .bruxelles: "Bruxelles-Capitale"
+        case .wallonie: "Wallonie"
+        case .flandre: "Flandre"
+        }
+    }
+}

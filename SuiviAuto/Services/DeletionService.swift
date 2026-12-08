@@ -6,6 +6,7 @@ enum DeletionService {
     static func delete(_ car: Car, in context: ModelContext, store: DocumentStore = .shared) throws {
         let names = car.interventions.flatMap { $0.documents.map(\.fileName) }
             + car.deadlines.flatMap { $0.documents.map(\.fileName) }
+            + car.documents.map(\.fileName)
         context.delete(car)
         try saveOrRollback(context)
         names.forEach(store.delete(fileName:))

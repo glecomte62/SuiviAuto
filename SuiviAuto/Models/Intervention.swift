@@ -16,6 +16,8 @@ final class Intervention {
     var statusRaw: String = "facture"
     var notes: String = ""
     var ctResultRaw: String?
+    /// Date limite de validité imprimée sur le certificat de CT (prime sur le calcul).
+    var ctValidUntil: Date?
     var ruleKey: String?
     var car: Car?
     var operationsRaw: String = ""
