@@ -30,7 +30,7 @@ enum CTReportTextParser {
     /// « Date limite de paiement » n'est pas une fin de validité.
     private static let paymentDeadline = try! Regex(#"date limite (?:de )?(?:paiement|reglement)"#)
     /// Réseaux et organismes de contrôle (forme `fold`).
-    private static let networks = ["dekra", "autosur", "securitest", "autovision", "norisko", "verif auto", "verifauto",
+    static let networks = ["dekra", "autosur", "securitest", "autovision", "norisko", "verif auto", "verifauto",
                                    "autosecurite", "aibv", "sbat", "autocontrole", "autoveiligheid", "goca",
                                    "bureau veritas", "applus", "centre de controle", "controle technique automobile"]
 
