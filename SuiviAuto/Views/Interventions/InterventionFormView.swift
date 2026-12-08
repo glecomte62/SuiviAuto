@@ -65,7 +65,7 @@ struct InterventionFormView: View {
             Text(intervention == nil ? "Nouvelle intervention" : "Modifier l'intervention")
                 .font(.title2.bold()).padding([.top, .horizontal])
             if showingDetected {
-                DetectedValuesBanner(extraction: extraction, failureMessage: analysisFailure,
+                DetectedValuesBanner(values: extraction?.detectedValues, failureMessage: analysisFailure,
                                          onApply: applyExtraction, onDismiss: dismissExtraction)
                     .padding([.top, .horizontal])
             }

@@ -2,8 +2,12 @@ import SwiftUI
 
 /// Encadré « Valeurs détectées » : rien n'est appliqué sans clic sur « Appliquer ».
 struct DetectedValuesBanner: View {
+    var title = "Valeurs détectées"
     /// nil pendant la lecture.
-    let extraction: InvoiceExtraction?
+    let values: [DetectedValue]?
+    /// Avertissements (ex. document d'une autre voiture), affichés en orange au-dessus des valeurs.
+    var warnings: [String] = []
+    var readingText = "Lecture du document…"
     /// Fichier illisible (distinct de « rien de reconnu »).
     var failureMessage: String? = nil
     let onApply: () -> Void
@@ -18,34 +22,35 @@ struct DetectedValuesBanner: View {
                 .background(RoundedRectangle(cornerRadius: 9).fill(Color.purple.gradient)
                     .shadow(color: .purple.opacity(0.4), radius: 3, y: 2))
             VStack(alignment: .leading, spacing: 6) {
-                Text("Valeurs détectées").font(.headline)
+                Text(title).font(.headline)
                 if let failureMessage {
                     Label(failureMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                } else if let extraction {
-                    if extraction.isEmpty {
-                        Text("Aucune information reconnue dans ce document").foregroundStyle(.secondary)
-                    } else {
-                        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
-                            if let d = extraction.date { line("Date", Fmt.date(d)) }
-                            if let c = extraction.amountCents { line("Montant", Money.format(cents: c)) }
-                            if let km = extraction.mileage { line("Kilométrage", Fmt.km(km)) }
-                            if !extraction.operations.isEmpty {
-                                line("Opérations", extraction.operations.map(\.label).joined(separator: ", "))
+                }
+                ForEach(warnings, id: \.self) {
+                    Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                if failureMessage == nil {
+                    if let values {
+                        if values.isEmpty {
+                            Text("Aucune information reconnue dans ce document").foregroundStyle(.secondary)
+                        } else {
+                            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
+                                ForEach(values) { line($0.label, $0.value) }
                             }
+                            .font(.callout)
                         }
-                        .font(.callout)
-                    }
-                } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Lecture du document…").foregroundStyle(.secondary)
+                    } else {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(readingText).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 6) {
-                if let extraction, !extraction.isEmpty {
+                if values?.isEmpty == false {
                     Button("Appliquer", action: onApply).buttonStyle(.borderedProminent).tint(.purple)
                 }
                 Button("Ignorer", action: onDismiss)
