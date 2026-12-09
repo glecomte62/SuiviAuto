@@ -24,7 +24,7 @@ struct ImportSummary: Equatable {
 /// Crée interventions, échéances et documents à partir des lignes validées, en un seul enregistrement.
 enum DocumentImporter {
     /// Importe les lignes importables (cochées, sans alerte bloquante). En cas d'échec, rien n'est gardé :
-    /// les objets créés sont supprimés, les objets existants retrouvent leurs valeurs et les fichiers déjà
+    /// les objets créés (y compris lignes de facture et garages) sont supprimés, les objets existants retrouvent leurs valeurs et les fichiers déjà
     /// copiés sont supprimés.
     static func importCandidates(_ candidates: [ImportCandidate], cars: [Car], garages: [Garage],
                                  in context: ModelContext, store: DocumentStore = .shared,
@@ -32,6 +32,8 @@ enum DocumentImporter {
         var summary = ImportSummary()
         var copied: [String] = []
         var undo = Undo()
+        /// Garages créés pendant cet import, par nom normalisé : un seul par nom.
+        var createdGarages: [String: Garage] = [:]
         do {
             for c in candidates where c.isImportable {
                 guard let car = cars.first(where: { $0.uuid == c.carID }) else { continue }
@@ -41,10 +43,41 @@ enum DocumentImporter {
                 undo.created.append(doc)
                 switch c.type {
                 case .invoice:
-                    let i = makeIntervention(c, car: car, kind: c.operations == [.pneus] ? .pneus : .entretien, in: context)
+                    let i = makeIntervention(c, car: car, kind: InterventionClassifier.kind(for: c.operations), in: context)
                     undo.created.append(i)
                     i.status = c.isQuote ? .devis : .facture
                     i.operations = c.operations
+                    i.title = c.title.trimmingCharacters(in: .whitespaces)
+                    i.amountHTCents = c.amountHTCents
+                    i.vatCents = c.vatCents
+                    i.invoiceNumber = c.invoiceNumber ?? ""
+                    i.repairOrderNumber = c.repairOrderNumber ?? ""
+                    for (position, parsed) in c.lines.enumerated() {
+                        let line = InvoiceLine(position: position, reference: parsed.reference, label: parsed.label,
+                                               quantity: parsed.quantity, unitPriceCents: parsed.unitPriceCents,
+                                               discountPercent: parsed.discountPercent, amountCents: parsed.amountCents,
+                                               category: parsed.category)
+                        context.insert(line)
+                        undo.created.append(line)
+                        line.intervention = i
+                    }
+                    switch c.garageChoice {
+                    case .none:
+                        break
+                    case .existing(let id):
+                        i.garageRef = garages.first { $0.uuid == id }
+                    case .create(let header):
+                        let key = Garage.nameKey(header.name)
+                        if let g = GarageService.match(name: header.name, among: garages) ?? createdGarages[key] {
+                            i.garageRef = g
+                        } else if !key.isEmpty {
+                            let g = GarageService.makeGarage(from: header)
+                            context.insert(g)
+                            undo.created.append(g)
+                            createdGarages[key] = g
+                            i.garageRef = g
+                        }
+                    }
                     let available = Set(car.rules.map(\.key))
                     let key = c.operations.reduce("") {
                         InterventionDraft.ruleKey(afterChecking: $1, current: $0, available: available)
@@ -138,6 +171,7 @@ enum DocumentImporter {
                 case let d as StoredDocument: d.car = nil; d.intervention = nil; d.deadline = nil
                 case let i as Intervention: i.car = nil; i.garageRef = nil
                 case let d as Deadline: d.car = nil
+                case let l as InvoiceLine: l.intervention = nil
                 default: break
                 }
             }

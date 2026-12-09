@@ -1,6 +1,12 @@
 import Foundation
 import SwiftData
 
+/// Identité minimale d'un garage pour l'import (indépendante de SwiftData, testable).
+struct GarageRef: Equatable, Identifiable {
+    let id: UUID
+    let name: String
+}
+
 enum GarageService {
     private static let locale = Locale(identifier: "fr_FR")
 
@@ -47,5 +53,20 @@ enum GarageService {
         let key = Garage.nameKey(name)
         guard !key.isEmpty else { return nil }
         return garages.first { Garage.nameKey($0.name) == key }
+    }
+
+    /// Même règle que `match(name:among:)`, sur des références de garages.
+    static func match(name: String, among garages: [GarageRef]) -> UUID? {
+        let key = Garage.nameKey(name)
+        guard !key.isEmpty else { return nil }
+        return garages.first { Garage.nameKey($0.name) == key }?.id
+    }
+
+    /// Nouveau garage (non inséré) à partir de l'en-tête d'une facture.
+    static func makeGarage(from header: InvoiceHeader) -> Garage {
+        let g = Garage(name: Garage.cleanedName(header.name))
+        g.address = header.address.trimmingCharacters(in: .whitespaces)
+        g.phone = header.phone.trimmingCharacters(in: .whitespaces)
+        return g
     }
 }

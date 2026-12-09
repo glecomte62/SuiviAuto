@@ -24,7 +24,7 @@ final class DocumentImportSession {
     /// Lignes cochées qui ne peuvent pas encore être importées.
     var blockedCount: Int { candidates.filter { $0.isSelected && !$0.problems.isEmpty }.count }
 
-    func start(urls: [URL], cars: [CarRef], defaultCar: UUID?, knownFingerprints: Set<String>,
+    func start(urls: [URL], cars: [CarRef], garages: [GarageRef] = [], defaultCar: UUID?, knownFingerprints: Set<String>,
                read: @escaping Reader = { try await DocumentTextReader.read(fileAt: $0) { _ in true } }) {
         task?.cancel()
         candidates = []
@@ -52,7 +52,8 @@ final class DocumentImportSession {
                     let text = try await read(url)
                     guard !Task.isCancelled else { break }
                     candidate = ImportCandidate.make(url: url, text: text, fingerprint: fingerprint,
-                                                     isDuplicate: isDuplicate, cars: cars, defaultCar: defaultCar)
+                                                     isDuplicate: isDuplicate, cars: cars, garages: garages,
+                                                     defaultCar: defaultCar)
                 } catch {
                     guard !Task.isCancelled else { break }
                     var c = ImportCandidate.unreadable(url: url, fingerprint: fingerprint, defaultCar: defaultCar)

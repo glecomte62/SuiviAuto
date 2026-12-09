@@ -10,6 +10,9 @@ struct DetectedValuesBanner: View {
     var readingText = "Lecture du document…"
     /// Fichier illisible (distinct de « rien de reconnu »).
     var failureMessage: String? = nil
+    /// Action supplémentaire facultative (ex. « Créer le garage “…” »).
+    var extraActionTitle: String? = nil
+    var onExtraAction: (() -> Void)? = nil
     let onApply: () -> Void
     let onDismiss: () -> Void
 
@@ -52,6 +55,9 @@ struct DetectedValuesBanner: View {
             VStack(alignment: .trailing, spacing: 6) {
                 if values?.isEmpty == false {
                     Button("Appliquer", action: onApply).buttonStyle(.borderedProminent).tint(.purple)
+                }
+                if let extraActionTitle, let onExtraAction {
+                    Button(extraActionTitle, action: onExtraAction)
                 }
                 Button("Ignorer", action: onDismiss)
             }

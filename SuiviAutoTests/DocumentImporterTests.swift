@@ -295,4 +295,112 @@ final class DocumentImporterTests: XCTestCase {
                        "14 documents importés : 7 interventions, 2 échéances créées, 1 échéance mise à jour, 4 documents du véhicule")
         XCTAssertEqual(ImportSummary().text, "0 document importé")
     }
+
+    // MARK: - Détail des factures (2.1)
+
+    let header = InvoiceHeader(name: "Garage des Tests", address: "Rue de l'Exemple 12, 7000 Mons", phone: "065/00.00.00")
+
+    func detailedInvoice() throws -> ImportCandidate {
+        var c = try invoice([.batterie])
+        c.title = "Batterie 90Ah 900A VRLA"
+        c.lines = [
+            ParsedInvoiceLine(reference: "A1XQ", label: "DEPOSE - REPOSE BATTERIE 12V", quantity: 0.7, unitPriceCents: 8_678,
+                              amountCents: 6_075, category: .mainOeuvre),
+            ParsedInvoiceLine(reference: "77 11 574 043", label: "VRLA L5 90AH 900A", quantity: 1, unitPriceCents: 44_801,
+                              discountPercent: 25, amountCents: 33_601, category: .piece),
+            ParsedInvoiceLine(label: "Remise", amountCents: -38, category: .autre),
+        ]
+        c.amountHTCents = 39_638; c.vatCents = 8_324
+        c.invoiceNumber = "26100002"; c.repairOrderNumber = "700002"
+        return c
+    }
+
+    func testInvoiceDetailCreatesLinesAndFields() throws {
+        try run([try detailedInvoice()])
+        let i = try XCTUnwrap(car.interventions.first)
+        XCTAssertEqual(i.kind, .reparation)
+        XCTAssertEqual(i.title, "Batterie 90Ah 900A VRLA")
+        XCTAssertEqual(i.amountHTCents, 39_638)
+        XCTAssertEqual(i.vatCents, 8_324)
+        XCTAssertEqual(i.invoiceNumber, "26100002")
+        XCTAssertEqual(i.repairOrderNumber, "700002")
+        let lines = i.sortedInvoiceLines
+        XCTAssertEqual(lines.map(\.position), [0, 1, 2])
+        XCTAssertEqual(lines.map(\.reference), ["A1XQ", "77 11 574 043", ""])
+        XCTAssertEqual(lines.map(\.label), ["DEPOSE - REPOSE BATTERIE 12V", "VRLA L5 90AH 900A", "Remise"])
+        XCTAssertEqual(lines.map(\.quantity), [0.7, 1, nil])
+        XCTAssertEqual(lines.map(\.unitPriceCents), [8_678, 44_801, nil])
+        XCTAssertEqual(lines.map(\.discountPercent), [nil, 25, nil])
+        XCTAssertEqual(lines.map(\.category), [.mainOeuvre, .piece, .autre])
+        XCTAssertEqual(i.lineTotals, [.mainOeuvre: 6_075, .piece: 33_601, .autre: -38])
+        XCTAssertNil(i.garageRef)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Garage>()), 0)
+        XCTAssertFalse(ctx.hasChanges)
+    }
+
+    func testInvoiceKindIsDeduced() throws {
+        try run([try invoice([.pneus, .geometrie]), try invoice([.vidange, .embrayage]), try invoice([])])
+        XCTAssertEqual(Set(car.interventions.map(\.kind)), [.pneus, .reparation, .entretien])
+    }
+
+    func testInvoiceLinksExistingGarage() throws {
+        let garage = Garage(name: "Garage des Tests")
+        ctx.insert(garage)
+        try ctx.save()
+        var c = try detailedInvoice()
+        c.garageChoice = .existing(garage.uuid)
+        try run([c], garages: [garage])
+        XCTAssertTrue(car.interventions.first?.garageRef === garage)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Garage>()), 1)
+    }
+
+    func testCreatesGarageOncePerNameInBatch() throws {
+        var a = try detailedInvoice()
+        a.garageChoice = .create(header)
+        var b = try invoice()
+        b.garageChoice = .create(InvoiceHeader(name: "GARAGE  DES TESTS"))
+        var other = try invoice()
+        other.garageChoice = .create(InvoiceHeader(name: "Garage du Nord"))
+        try run([a, b, other])
+        let garages = try ctx.fetch(FetchDescriptor<Garage>())
+        XCTAssertEqual(garages.count, 2)
+        let tests = try XCTUnwrap(garages.first { $0.name == "Garage des Tests" })
+        XCTAssertEqual(tests.address, "Rue de l'Exemple 12, 7000 Mons")
+        XCTAssertEqual(tests.phone, "065/00.00.00")
+        XCTAssertEqual(tests.interventions.count, 2)
+        XCTAssertEqual(garages.first { $0.name == "Garage du Nord" }?.interventions.count, 1)
+    }
+
+    func testCreateChoiceUsesExistingGarageOfSameName() throws {
+        let garage = Garage(name: "Garage des Tests")
+        ctx.insert(garage)
+        try ctx.save()
+        var c = try invoice()
+        c.garageChoice = .create(header)
+        try run([c], garages: [garage])
+        XCTAssertTrue(car.interventions.first?.garageRef === garage)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Garage>()), 1)
+        XCTAssertEqual(garage.address, "")   // un garage existant n'est pas modifié
+    }
+
+    func testFailedSaveRemovesLinesAndCreatedGarages() throws {
+        let existing = Garage(name: "Garage du Nord")
+        ctx.insert(existing)
+        try ctx.save()
+        struct Boom: Error {}
+        var a = try detailedInvoice()
+        a.garageChoice = .create(header)
+        var b = try detailedInvoice()
+        b.garageChoice = .existing(existing.uuid)
+        XCTAssertThrowsError(try run([a, b], garages: [existing], save: { _ in throw Boom() }))
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Intervention>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Garage>()), 1)
+        XCTAssertEqual(existing.interventions.count, 0)
+        XCTAssertEqual(car.interventions.count, 0)
+        XCTAssertEqual(storedFiles(), [])
+        try ctx.save()
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Garage>()), 1)
+    }
 }

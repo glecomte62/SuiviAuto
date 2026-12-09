@@ -21,6 +21,8 @@ struct InterventionFormView: View {
     @State private var date = Date.now
     @State private var mileageText = ""
     @State private var kind: InterventionKind = .entretien
+    /// Type choisi par l'utilisateur (ou intervention existante) : la lecture d'une facture ne le change plus.
+    @State private var kindChosen = false
     @State private var title = ""
     @State private var garageChoice: GarageChoice = .none
     @State private var creatingGarage = false
@@ -32,6 +34,12 @@ struct InterventionFormView: View {
     @State private var showLowMileageWarning = false
     @State private var operations: Set<MaintenanceOperation> = []
     @State private var customOperation = ""
+    /// Détail de la facture (2.1).
+    @State private var invoiceLines: [InvoiceLineDraft] = []
+    @State private var invoiceNumber = ""
+    @State private var repairOrderNumber = ""
+    @State private var amountHTText = ""
+    @State private var vatText = ""
     /// Échéance à solder à CET enregistrement (jamais mémorisée : un nouvel enregistrement ne la solde pas deux fois).
     @State private var completingDeadline: Deadline?
     /// État de l'échéance au moment où elle a été choisie : une validation faite ailleurs entre-temps est refusée.
@@ -69,13 +77,16 @@ struct InterventionFormView: View {
                 .font(.title2.bold()).padding([.top, .horizontal])
             if showingDetected {
                 DetectedValuesBanner(values: ctExtraction?.detectedValues ?? extraction?.detectedValues,
-                                     warnings: ctWarnings, failureMessage: analysisFailure,
+                                     warnings: ctWarnings + (ctExtraction == nil ? [extraction?.linesWarning].compactMap { $0 } : []),
+                                     failureMessage: analysisFailure,
+                                     extraActionTitle: garageToCreate.map { "Créer le garage “\(Garage.cleanedName($0.name))”" },
+                                     onExtraAction: garageToCreate.map { header in { createGarage(from: header) } },
                                      onApply: applyExtraction, onDismiss: dismissExtraction)
                     .padding([.top, .horizontal])
             }
             Form {
                 Section {
-                    Picker("Type", selection: $kind) {
+                    Picker("Type", selection: Binding(get: { kind }, set: { kind = $0; kindChosen = true })) {
                         ForEach(InterventionKind.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
                     }
                     Picker("Statut", selection: $status) {
@@ -143,6 +154,9 @@ struct InterventionFormView: View {
                     }
                     TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...6)
                 }
+                InvoiceDetailSection(lines: $invoiceLines, invoiceNumber: $invoiceNumber,
+                                     repairOrderNumber: $repairOrderNumber, amountHTText: $amountHTText,
+                                     vatText: $vatText)
                 AttachmentsSection(pending: pending, onAnalyze: analyze, onRemovePending: { url in
                     if url == analyzedURL { dismissExtraction() }
                 })
@@ -162,7 +176,7 @@ struct InterventionFormView: View {
             .padding()
         }
         // Hauteur bornée : le formulaire groupé défile au lieu de dépasser de l'écran.
-        .frame(minWidth: 560, idealWidth: 560, maxWidth: 560, minHeight: 420, idealHeight: 640, maxHeight: 760)
+        .frame(minWidth: 760, idealWidth: 760, maxWidth: 760, minHeight: 420, idealHeight: 640, maxHeight: 760)
         .onAppear(perform: load)
         .onChange(of: completingDeadline) { _, new in completingSnapshot = new.map(DeadlineSnapshot.init) }
         // Ignoré quand c'est la feuille « Nouveau garage » qui masque ce formulaire.
@@ -201,7 +215,11 @@ struct InterventionFormView: View {
             }
             return
         }
-        date = i.date; mileageText = String(i.mileage); kind = i.kind; title = i.title
+        date = i.date; mileageText = String(i.mileage); kind = i.kind; kindChosen = true; title = i.title
+        invoiceLines = i.sortedInvoiceLines.map(InvoiceLineDraft.init)
+        invoiceNumber = i.invoiceNumber; repairOrderNumber = i.repairOrderNumber
+        amountHTText = i.amountHTCents.map(Money.editString(cents:)) ?? ""
+        vatText = i.vatCents.map(Money.editString(cents:)) ?? ""
         if let linked = i.garageRef {
             garageChoice = .garage(linked)
         } else if !Garage.cleanedName(i.garage).isEmpty {
@@ -220,6 +238,17 @@ struct InterventionFormView: View {
         let trimmed = amountText.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty && Money.parse(trimmed) == nil {
             errorMessage = "Montant invalide. Exemple : 189,90"
+            return
+        }
+        for (text, name) in [(amountHTText, "Montant HT"), (vatText, "TVA")] {
+            let t = text.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty && Money.parse(t) == nil {
+                errorMessage = "\(name) invalide. Exemple : 189,90"
+                return
+            }
+        }
+        if let problem = InterventionDraft.invoiceLinesProblem(invoiceLines) {
+            errorMessage = problem
             return
         }
         if let m = mileage, let last = lastKnown, m < last {
@@ -271,6 +300,11 @@ struct InterventionFormView: View {
         target.ruleKey = ruleKey.isEmpty ? nil : ruleKey
         target.operations = InterventionDraft.storedOperations(operations, custom: customOperation)
         target.customOperation = customOperation.trimmingCharacters(in: .whitespacesAndNewlines)
+        target.invoiceNumber = invoiceNumber.trimmingCharacters(in: .whitespaces)
+        target.repairOrderNumber = repairOrderNumber.trimmingCharacters(in: .whitespaces)
+        target.amountHTCents = Money.parse(amountHTText)
+        target.vatCents = Money.parse(vatText)
+        InterventionDraft.replaceInvoiceLines(of: target, with: invoiceLines, in: context)
         saving = true
         let attached = pending.attach(to: target, in: context)
         do {
@@ -359,10 +393,24 @@ struct InterventionFormView: View {
         guard let extraction else { return }
         let fields = InterventionDraft.apply(
             extraction,
-            to: .init(date: date, mileageText: mileageText, amountText: amountText, operations: operations, ruleKey: ruleKey),
+            to: .init(date: date, mileageText: mileageText, amountText: amountText, operations: operations, ruleKey: ruleKey,
+                      title: title, kind: kind, kindChosen: kindChosen || ctExtraction != nil, invoiceLines: invoiceLines,
+                      invoiceNumber: invoiceNumber, repairOrderNumber: repairOrderNumber, amountHTText: amountHTText,
+                      vatText: vatText),
             availableRuleKeys: ruleKeys)
         date = fields.date; mileageText = fields.mileageText; amountText = fields.amountText
         operations = fields.operations; ruleKey = fields.ruleKey
+        if ctExtraction == nil {
+            title = fields.title; kind = fields.kind; invoiceLines = fields.invoiceLines
+            invoiceNumber = fields.invoiceNumber; repairOrderNumber = fields.repairOrderNumber
+            amountHTText = fields.amountHTText; vatText = fields.vatText
+            // Garage reconnu : sélectionné s'il n'y en a pas déjà un (sinon, bouton « Créer le garage » de la bannière).
+            if case .none = garageChoice,
+               case .existing(let id) = ImportGarageChoice.resolve(extraction.garage, among: garageRefs),
+               let g = garages.first(where: { $0.uuid == id }) {
+                garageChoice = .garage(g)
+            }
+        }
         if let ct = ctExtraction {
             if let r = ct.result { ctResult = r }
             if let v = ct.validUntil { hasValidUntil = true; ctValidUntil = v }
@@ -374,6 +422,31 @@ struct InterventionFormView: View {
         dismissExtraction()
     }
 
+    private var garageRefs: [GarageRef] { garages.map { GarageRef(id: $0.uuid, name: $0.name) } }
+
+    /// Garage lu sur la facture et inconnu : proposé à la création dans la bannière (si aucun garage n'est choisi).
+    private var garageToCreate: InvoiceHeader? {
+        guard ctExtraction == nil, case .create(let header) = ImportGarageChoice.resolve(extraction?.garage, among: garageRefs)
+        else { return nil }
+        if case .garage = garageChoice { return nil }
+        return header
+    }
+
+    /// Crée le garage lu (nom, adresse, téléphone), l'enregistre et le sélectionne.
+    private func createGarage(from header: InvoiceHeader) {
+        let g = GarageService.makeGarage(from: header)
+        context.insert(g)
+        do {
+            try context.save()
+        } catch {
+            context.delete(g)
+            errorMessage = "Création du garage impossible : \(error.localizedDescription)"
+            return
+        }
+        // Après la mise à jour de @Query, pour que le Picker connaisse déjà ce garage.
+        DispatchQueue.main.async { garageChoice = .garage(g) }
+    }
+
     private func dismissExtraction() {
         analysisTask?.cancel()
         analysisTask = nil
@@ -383,5 +456,88 @@ struct InterventionFormView: View {
         showingDetected = false
         extraction = nil
         ctExtraction = nil
+    }
+}
+
+/// Section « Détail de la facture » : numéros, HT, TVA et lignes modifiables, avec sous-totaux et contrôle de somme.
+private struct InvoiceDetailSection: View {
+    @Binding var lines: [InvoiceLineDraft]
+    @Binding var invoiceNumber: String
+    @Binding var repairOrderNumber: String
+    @Binding var amountHTText: String
+    @Binding var vatText: String
+
+    var body: some View {
+        Section("Détail de la facture") {
+            HStack {
+                TextField("N° facture", text: $invoiceNumber)
+                TextField("N° OR", text: $repairOrderNumber)
+            }
+            HStack {
+                TextField("Montant HT (€)", text: $amountHTText, prompt: Text("ex. 157,50"))
+                TextField("TVA (€)", text: $vatText, prompt: Text("ex. 31,50"))
+            }
+            if !lines.isEmpty {
+                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
+                    GridRow {
+                        Text("Référence"); Text("Libellé"); Text("Catégorie")
+                        Text("Qté"); Text("PU"); Text("Rem. %"); Text("Montant HT"); Color.clear.frame(width: 1, height: 1)
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    ForEach($lines) { $line in
+                        GridRow {
+                            TextField("Référence", text: $line.reference).frame(width: 90)
+                            TextField("Libellé", text: $line.label).frame(minWidth: 140)
+                            Picker("Catégorie", selection: $line.category) {
+                                ForEach(InvoiceLineCategory.allCases) { Text($0.label).tag($0) }
+                            }
+                            .labelsHidden().frame(width: 115)
+                            numberField("Qté", $line.quantityText, valid: line.quantityText.isEmpty || line.quantity != nil)
+                                .frame(width: 45)
+                            numberField("PU", $line.unitPriceText,
+                                        valid: line.unitPriceText.isEmpty || line.unitPriceCents != nil)
+                                .frame(width: 65)
+                            numberField("%", $line.discountText,
+                                        valid: line.discountText.isEmpty || line.discountPercent != nil)
+                                .frame(width: 42)
+                            numberField("€", $line.amountText, valid: line.amountText.isEmpty || line.amountCents != nil)
+                                .frame(width: 72)
+                            Button {
+                                lines.removeAll { $0.id == line.id }
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Supprimer cette ligne")
+                        }
+                        .labelsHidden()
+                    }
+                }
+            }
+            HStack {
+                Button {
+                    lines.append(InvoiceLineDraft())
+                } label: {
+                    Label("Ajouter une ligne", systemImage: "plus.circle")
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+                let subtotals = InterventionDraft.subtotals(lines)
+                if !subtotals.isEmpty {
+                    Text(subtotals.map { "\($0.category.totalLabel) \(Money.format(cents: $0.cents))" }
+                        .joined(separator: " · "))
+                        .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            if let warning = InterventionDraft.linesWarning(lines, amountHTText: amountHTText) {
+                Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
+            }
+        }
+    }
+
+    private func numberField(_ placeholder: String, _ text: Binding<String>, valid: Bool) -> some View {
+        TextField(placeholder, text: text)
+            .multilineTextAlignment(.trailing)
+            .foregroundStyle(valid ? Color.primary : Color.red)
     }
 }

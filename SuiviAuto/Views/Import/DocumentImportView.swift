@@ -45,7 +45,7 @@ struct DocumentImportView: View {
             footer
         }
         .padding(20)
-        .frame(minWidth: 1000, idealWidth: 1100, minHeight: 520, idealHeight: 680)
+        .frame(minWidth: 1100, idealWidth: 1240, minHeight: 520, idealHeight: 680)
         .task { await begin() }
         .onDisappear { session.close() }
         .alert("Import terminé", isPresented: Binding(get: { summaryText != nil },
@@ -105,15 +105,15 @@ struct DocumentImportView: View {
 
     private var table: some View {
         Table(session.candidates) {
+            // Case et miniature dans la même colonne (un tableau accepte au plus 10 colonnes par groupe).
             TableColumn("") { (c: ImportCandidate) in
-                Toggle("Importer", isOn: binding(c).isSelected).labelsHidden()
-                    .help("Importer cette ligne")
+                HStack(spacing: 6) {
+                    Toggle("Importer", isOn: binding(c).isSelected).labelsHidden()
+                        .help("Importer cette ligne")
+                    ImportFileThumbnail(url: c.fileURL)
+                }
             }
-            .width(22)
-            TableColumn("") { (c: ImportCandidate) in
-                ImportFileThumbnail(url: c.fileURL)
-            }
-            .width(34)
+            .width(62)
             TableColumn("Fichier") { (c: ImportCandidate) in
                 Text(c.fileName).lineLimit(2).truncationMode(.middle).help(c.fileURL.path)
             }
@@ -149,10 +149,14 @@ struct DocumentImportView: View {
                 }
             }
             .width(min: 60, ideal: 85)
+            TableColumn("Garage") { (c: ImportCandidate) in
+                garageCell(c)
+            }
+            .width(min: 110, ideal: 150)
             TableColumn("Résumé") { (c: ImportCandidate) in
                 summaryCell(c)
             }
-            .width(min: 100, ideal: 160)
+            .width(min: 100, ideal: 180)
             TableColumn("Alertes") { (c: ImportCandidate) in
                 alertsCell(c)
             }
@@ -194,7 +198,10 @@ struct DocumentImportView: View {
         switch c.type {
         case .invoice:
             let ops = c.operations.map(\.label).joined(separator: ", ")
-            let text = [c.isQuote ? "Devis" : nil, ops.isEmpty ? nil : ops].compactMap { $0 }.joined(separator: " · ")
+            let lines = c.lines.isEmpty ? nil : "\(c.lines.count) ligne\(c.lines.count > 1 ? "s" : "")"
+            let title = c.title.isEmpty ? nil : c.title
+            let text = [c.isQuote ? "Devis" : nil, title, ops.isEmpty ? nil : ops, lines]
+                .compactMap { $0 }.joined(separator: " · ")
             Text(text.isEmpty ? "—" : text).lineLimit(2).help(text)
         case .ctReport:
             Picker("Résultat", selection: binding(c).ctResult) {
@@ -213,6 +220,30 @@ struct DocumentImportView: View {
         case .unknown:
             Text("Document du véhicule").foregroundStyle(.secondary)
         }
+    }
+
+    @ViewBuilder
+    private func garageCell(_ c: ImportCandidate) -> some View {
+        if c.type == .invoice {
+            Picker("Garage", selection: binding(c).garageChoice) {
+                Text("Aucun").tag(ImportGarageChoice.none)
+                if let header = c.proposedGarage {
+                    Text("Créer “\(Garage.cleanedName(header.name))”").tag(ImportGarageChoice.create(header))
+                }
+                if !garages.isEmpty { Divider() }
+                ForEach(GarageService.sorted(garages)) { Text($0.name).tag(ImportGarageChoice.existing($0.uuid)) }
+            }
+            .labelsHidden()
+            .help(garageHelp(c.garageChoice))
+        } else {
+            Text("—").foregroundStyle(.tertiary)
+        }
+    }
+
+    private func garageHelp(_ choice: ImportGarageChoice) -> String {
+        guard case .create(let h) = choice else { return "Garage de l'intervention" }
+        return (["Garage créé à l'import : \(Garage.cleanedName(h.name))", h.address, h.phone])
+            .filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     private func alertsCell(_ c: ImportCandidate) -> some View {
@@ -257,7 +288,8 @@ struct DocumentImportView: View {
         guard !Task.isCancelled else { return }
         isPreparing = false
         let refs = cars.map { CarRef(id: $0.uuid, plate: $0.plate, vin: $0.vin) }
-        session.start(urls: urls, cars: refs, defaultCar: defaultCar, knownFingerprints: known)
+        let garageRefs = garages.map { GarageRef(id: $0.uuid, name: $0.name) }
+        session.start(urls: urls, cars: refs, garages: garageRefs, defaultCar: defaultCar, knownFingerprints: known)
     }
 
     private func runImport() {

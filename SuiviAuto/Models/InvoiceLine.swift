@@ -12,6 +12,15 @@ enum InvoiceLineCategory: String, CaseIterable, Identifiable, Codable {
         case .autre: "Autre"
         }
     }
+    /// Libellé d'un sous-total (« Pièces », « Taxes »…).
+    var totalLabel: String {
+        switch self {
+        case .piece: "Pièces"
+        case .mainOeuvre: "Main-d'œuvre"
+        case .taxe: "Taxes"
+        case .autre: "Autre"
+        }
+    }
 }
 
 /// Ligne du détail d'une facture (2.1). Valeurs par défaut pour la migration légère.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Garage lu dans l'en-tête d'une facture (chaînes vides si absentes, comme `Garage`).
-struct InvoiceHeader: Equatable {
+struct InvoiceHeader: Hashable {
     var name: String
     var address: String = ""
     var phone: String = ""
