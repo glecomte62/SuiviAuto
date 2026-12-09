@@ -269,9 +269,9 @@ final class BackupServiceTests: XCTestCase {
         let csv = BackupService.csv(for: [q, i], calendar: T.calendar)
         XCTAssertTrue(csv.hasPrefix("\u{FEFF}"))
         let lines = csv.dropFirst().components(separatedBy: "\r\n")
-        XCTAssertEqual(lines[0], "Voiture;Date;Km;Type;Titre;Garage;Montant;Statut")
-        XCTAssertEqual(lines[1], "\"Clio; rouge\";05/03/2026;45000;Entretien;\"Vidange \"\"complète\"\"\";Garage du Nord;189,90;Facture")
-        XCTAssertEqual(lines[2], "\"Clio; rouge\";01/04/2026;46000;Pneus;Pneus;;;Devis")
+        XCTAssertEqual(lines[0], "Voiture;Date;Km;Type;Titre;Garage;Montant;Statut;N° facture;Montant HT;TVA;Pièces;Main-d'œuvre")
+        XCTAssertEqual(lines[1], "\"Clio; rouge\";05/03/2026;45000;Entretien;\"Vidange \"\"complète\"\"\";Garage du Nord;189,90;Facture;;;;;")
+        XCTAssertEqual(lines[2], "\"Clio; rouge\";01/04/2026;46000;Pneus;Pneus;;;Devis;;;;;")
     }
 
     func testCSVUsesLinkedGarageName() throws {
@@ -288,6 +288,32 @@ final class BackupServiceTests: XCTestCase {
         try ctx.save()
 
         let lines = BackupService.csv(for: [i], calendar: T.calendar).dropFirst().components(separatedBy: "\r\n")
-        XCTAssertEqual(lines[1], "Clio;05/03/2026;45000;Entretien;Vidange;Garage du Nord;;Facture")
+        XCTAssertEqual(lines[1], "Clio;05/03/2026;45000;Entretien;Vidange;Garage du Nord;;Facture;;;;;")
+    }
+
+    func testCSVInvoiceDetailColumns() throws {
+        let ctx = try T.makeContext()
+        let car = Car(name: "Espace", firstRegistrationDate: T.date("2020-01-01"))
+        ctx.insert(car)
+        let i = Intervention(date: T.date("2026-12-04"), mileage: 74_383, kind: .reparation, title: "Batterie")
+        ctx.insert(i); i.car = car
+        i.amountCents = 48_030
+        i.invoiceNumber = "F;26100002"
+        i.amountHTCents = 39_694
+        i.vatCents = 8_336
+        for (n, (cents, category)) in [(6_075, InvoiceLineCategory.mainOeuvre), (33_601, .piece), (18, .taxe)].enumerated() {
+            let line = InvoiceLine(position: n, label: "ligne \(n)", amountCents: cents, category: category)
+            ctx.insert(line); line.intervention = i
+        }
+        // Taxe seule, sans pièce ni main-d'œuvre : colonnes vides plutôt que 0.
+        let j = Intervention(date: T.date("2026-12-05"), mileage: 74_400, kind: .reparation, title: "Taxe")
+        ctx.insert(j); j.car = car
+        let tax = InvoiceLine(position: 0, label: "Écotaxe", amountCents: 50, category: .taxe)
+        ctx.insert(tax); tax.intervention = j
+        try ctx.save()
+
+        let lines = BackupService.csv(for: [i, j], calendar: T.calendar).dropFirst().components(separatedBy: "\r\n")
+        XCTAssertEqual(lines[1], "Espace;04/12/2026;74383;Réparation;Batterie;;480,30;Facture;\"F;26100002\";396,94;83,36;336,01;60,75")
+        XCTAssertEqual(lines[2], "Espace;05/12/2026;74400;Réparation;Taxe;;;Facture;;;;;")
     }
 }

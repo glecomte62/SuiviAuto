@@ -17,7 +17,16 @@ final class ModelV21Tests: XCTestCase {
             XCTAssertNil(cars[0].beRegion, name)
             XCTAssertEqual(cars[0].documents, [], name)
             for d in try ctx.fetch(FetchDescriptor<Deadline>()) { XCTAssertEqual(d.insurer, "", name) }
-            for i in try ctx.fetch(FetchDescriptor<Intervention>()) { XCTAssertNil(i.ctValidUntil, name) }
+            for i in try ctx.fetch(FetchDescriptor<Intervention>()) {
+                XCTAssertNil(i.ctValidUntil, name)
+                XCTAssertEqual(i.invoiceLines, [], name)
+                XCTAssertEqual(i.invoiceNumber, "", name)
+                XCTAssertEqual(i.repairOrderNumber, "", name)
+                XCTAssertNil(i.amountHTCents, name)
+                XCTAssertNil(i.vatCents, name)
+                XCTAssertEqual(i.lineTotals, [:], name)
+            }
+            XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0, name)
             for doc in try ctx.fetch(FetchDescriptor<StoredDocument>()) {
                 XCTAssertNil(doc.car, name)
                 XCTAssertEqual(doc.label, "", name)
@@ -31,6 +40,45 @@ final class ModelV21Tests: XCTestCase {
                 XCTAssertNotNil(docs[0].intervention)
             }
         }
+    }
+
+    func testInvoiceLineCategories() {
+        XCTAssertEqual(InvoiceLineCategory.allCases.map(\.rawValue), ["piece", "mainOeuvre", "taxe", "autre"])
+        XCTAssertEqual(InvoiceLineCategory.allCases.map(\.label), ["Pièce", "Main-d'œuvre", "Taxe", "Autre"])
+    }
+
+    func testInvoiceLinesFieldsOrderAndTotals() throws {
+        let ctx = try T.makeContext()
+        let i = Intervention(date: T.date("2026-12-04"), mileage: 74_383, kind: .reparation)
+        ctx.insert(i)
+        i.invoiceNumber = "26100002"
+        i.repairOrderNumber = "700002"
+        i.amountHTCents = 39_694
+        i.vatCents = 8_336
+        let bebat = InvoiceLine(position: 2, reference: "BEBAT", label: "BEBAT", quantity: 1, unitPriceCents: 18,
+                                amountCents: 18, category: .taxe)
+        let pose = InvoiceLine(position: 0, reference: "A1XQ", label: "DEPOSE - REPOSE BATTERIE 12V", quantity: 0.7,
+                               unitPriceCents: 8_678, amountCents: 6_075, category: .mainOeuvre)
+        let battery = InvoiceLine(position: 1, reference: "77 11 574 043", label: "VRLA L5 90AH 900A", quantity: 1,
+                                  unitPriceCents: 44_801, discountPercent: 25, amountCents: 33_601)
+        let noAmount = InvoiceLine(position: 3, label: "Remarque", amountCents: nil, category: .autre)
+        for line in [bebat, pose, battery, noAmount] { ctx.insert(line); line.intervention = i }
+        try ctx.save()
+
+        XCTAssertEqual(battery.category, .piece)
+        XCTAssertEqual(battery.categoryRaw, "piece")
+        battery.category = .autre
+        XCTAssertEqual(battery.categoryRaw, "autre")
+        battery.category = .piece
+        battery.categoryRaw = "inconnu"
+        XCTAssertEqual(battery.category, .autre)
+        battery.category = .piece
+
+        XCTAssertEqual(i.invoiceLines.count, 4)
+        XCTAssertEqual(i.sortedInvoiceLines.map(\.position), [0, 1, 2, 3])
+        XCTAssertEqual(i.lineTotals, [.piece: 33_601, .mainOeuvre: 6_075, .taxe: 18, .autre: 0])
+        XCTAssertEqual(battery.discountPercent, 25)
+        XCTAssertEqual(pose.quantity, 0.7)
     }
 
     func testCountryAndRegionRoundTrip() throws {

@@ -209,7 +209,8 @@ enum BackupService {
             ($0.car?.name ?? "", $0.date) < ($1.car?.name ?? "", $1.date)
         }
         let rows = sorted.map { i in
-            [
+            let totals = i.lineTotals
+            return [
                 field(i.car?.name ?? ""),
                 df.string(from: i.date),
                 String(i.mileage),
@@ -218,9 +219,14 @@ enum BackupService {
                 field(i.garageDisplayName),
                 i.amountCents.map(Money.editString(cents:)) ?? "",
                 i.status.label,
+                field(i.invoiceNumber),
+                i.amountHTCents.map(Money.editString(cents:)) ?? "",
+                i.vatCents.map(Money.editString(cents:)) ?? "",
+                totals[.piece].map(Money.editString(cents:)) ?? "",
+                totals[.mainOeuvre].map(Money.editString(cents:)) ?? "",
             ].joined(separator: ";")
         }
-        let header = "Voiture;Date;Km;Type;Titre;Garage;Montant;Statut"
+        let header = "Voiture;Date;Km;Type;Titre;Garage;Montant;Statut;N° facture;Montant HT;TVA;Pièces;Main-d'œuvre"
         return "\u{FEFF}" + ([header] + rows).joined(separator: "\r\n") + "\r\n"
     }
 }

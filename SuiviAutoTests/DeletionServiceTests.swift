@@ -122,4 +122,28 @@ final class DeletionServiceTests: XCTestCase {
         XCTAssertEqual(car.rules.count, 0)
         XCTAssertFalse(ctx.hasChanges)
     }
+
+    func addInvoiceLines(to i: Intervention) throws {
+        for (n, label) in ["Filtre à huile", "Main-d'œuvre"].enumerated() {
+            let line = InvoiceLine(position: n, label: label, amountCents: 1_000)
+            ctx.insert(line); line.intervention = i
+        }
+        try ctx.save()
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 2)
+    }
+
+    func testDeleteInterventionDeletesInvoiceLines() throws {
+        let (_, i, _) = try makeCarWithDocument()
+        try addInvoiceLines(to: i)
+        try DeletionService.delete(i, in: ctx, store: store)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
+    }
+
+    func testDeleteCarDeletesInvoiceLines() throws {
+        let (car, i, _) = try makeCarWithDocument()
+        try addInvoiceLines(to: i)
+        try DeletionService.delete(car, in: ctx, store: store)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Intervention>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
+    }
 }

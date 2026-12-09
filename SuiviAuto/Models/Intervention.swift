@@ -22,8 +22,14 @@ final class Intervention {
     var car: Car?
     var operationsRaw: String = ""
     var customOperation: String = ""
+    /// Détail de la facture (2.1).
+    var invoiceNumber: String = ""
+    var repairOrderNumber: String = ""
+    var amountHTCents: Int?
+    var vatCents: Int?
 
     @Relationship(deleteRule: .cascade, inverse: \StoredDocument.intervention) var documents: [StoredDocument] = []
+    @Relationship(deleteRule: .cascade, inverse: \InvoiceLine.intervention) var invoiceLines: [InvoiceLine] = []
 
     init(date: Date, mileage: Int, kind: InterventionKind, title: String = "", status: InterventionStatus = .facture) {
         self.date = date
@@ -59,6 +65,13 @@ final class Intervention {
         let custom = customOperation.trimmingCharacters(in: .whitespacesAndNewlines)
         return (operations.filter { $0 != .autre }.map(\.label) + (custom.isEmpty ? [] : [custom]))
             .joined(separator: ", ")
+    }
+
+    var sortedInvoiceLines: [InvoiceLine] { invoiceLines.sorted { $0.position < $1.position } }
+
+    /// Somme des montants HT des lignes par catégorie (catégories présentes uniquement ; vide sans lignes).
+    var lineTotals: [InvoiceLineCategory: Int] {
+        invoiceLines.reduce(into: [:]) { $0[$1.category, default: 0] += $1.amountCents ?? 0 }
     }
 
     var displayTitle: String { title.isEmpty ? kind.label : title }
