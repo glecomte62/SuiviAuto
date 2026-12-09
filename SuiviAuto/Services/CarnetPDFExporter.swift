@@ -57,8 +57,14 @@ enum CarnetPDFExporter {
             y -= h + spacing
         }
 
-        func row(_ cells: [String], bold: Bool) -> (items: [(NSAttributedString, Column)], height: CGFloat) {
-            let attributed = zip(cells, columns).map { text($0, size: 9, bold: bold, alignment: $1.alignment) }
+        /// `note` : mention en petit sous les opérations (3e colonne).
+        func row(_ cells: [String], bold: Bool, note: String? = nil) -> (items: [(NSAttributedString, Column)], height: CGFloat) {
+            var attributed = zip(cells, columns).map { text($0, size: 9, bold: bold, alignment: $1.alignment) }
+            if let note {
+                let cell = NSMutableAttributedString(attributedString: attributed[2])
+                cell.append(text("\n" + note, size: 7.5, color: .darkGray))
+                attributed[2] = cell
+            }
             let h = zip(attributed, columns).map { height(of: $0, width: $1.width) }.max() ?? 0
             return (Array(zip(attributed, columns)), h)
         }
@@ -84,7 +90,8 @@ enum CarnetPDFExporter {
 
         for i in entries {
             let r = row([df.string(from: i.date), Fmt.km(i.mileage), clean(Carnet.operationsText(i)),
-                         clean(i.garageDisplayName), i.amountCents.map { Money.format(cents: $0) } ?? ""], bold: false)
+                         clean(i.garageDisplayName), i.amountCents.map { Money.format(cents: $0) } ?? ""], bold: false,
+                    note: Carnet.linesMention(i).map { $0 + " HT" })
             if y - r.height < bottom {
                 pages.append([])
                 y = top

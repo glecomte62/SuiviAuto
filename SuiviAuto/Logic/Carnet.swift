@@ -54,4 +54,9 @@ enum Carnet {
         if !ops.isEmpty { return ops }
         return i.displayTitle
     }
+
+    /// « Pièces x € · Main-d'œuvre y € » (HT) pour une facture détaillée ; nil sans lignes.
+    static func linesMention(_ i: Intervention) -> String? {
+        LineSpending.summary(i.lineTotals, categories: [.piece, .mainOeuvre])
+    }
 }

@@ -76,6 +76,30 @@ final class CarnetTests: XCTestCase {
         XCTAssertTrue(text.contains("Remplacement balais"))
     }
 
+    func testLinesMention() throws {
+        let i = add("2026-02-01", km: 60_000, ops: [.freins], cents: 30_000, garage: nil)
+        XCTAssertNil(Carnet.linesMention(i))
+        for (n, (cat, cents)) in [(InvoiceLineCategory.piece, 12_000), (.mainOeuvre, 8_000), (.taxe, 150)].enumerated() {
+            let l = InvoiceLine(position: n, label: "L\(n)", amountCents: cents, category: cat)
+            ctx.insert(l); l.intervention = i
+        }
+        XCTAssertEqual(Carnet.linesMention(i),
+                       "Pièces \(Money.format(cents: 12_000)) · Main-d'œuvre \(Money.format(cents: 8_000))")
+    }
+
+    func testPDFShowsLinesMentionInOperationsColumn() throws {
+        let i = add("2026-02-01", km: 60_000, ops: [.freins], cents: 30_000, garage: nil)
+        let l = InvoiceLine(position: 0, label: "Plaquettes", amountCents: 12_000, category: .piece)
+        ctx.insert(l); l.intervention = i
+        try ctx.save()
+        let data = CarnetPDFExporter.render(car: car, entries: [i], estimatedMileage: nil, calendar: T.calendar)
+        let doc = try XCTUnwrap(PDFDocument(data: data))
+        let page = try XCTUnwrap(doc.page(at: 0))
+        let mention = try XCTUnwrap(doc.findString("Pièces", withOptions: []).first)
+        XCTAssertGreaterThanOrEqual(mention.bounds(for: page).minX, 40 + 140 - 1)
+        XCTAssertLessThan(mention.bounds(for: page).minX, 40 + 340)
+    }
+
     func testPDFPaginates() throws {
         for n in 0..<120 { add("2023-01-01", km: 1_000 + n, ops: [.vidange], cents: 100, garage: nil) }
         try ctx.save()
