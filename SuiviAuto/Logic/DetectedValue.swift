@@ -26,14 +26,17 @@ extension InvoiceExtraction: DetectedValuesConvertible {
         return v
     }
 
-    /// « 3 lignes (pièces 336,19 €, main-d'œuvre 60,75 €) » : tout ce qui n'est pas de la main-d'œuvre
-    /// (pièces, taxes, autre) est compté avec les pièces.
+    /// « 3 lignes (pièces 336,19 €, main-d'œuvre 60,75 €) » : les taxes et les autres lignes positives sont comptées
+    /// avec les pièces ; les lignes négatives (remises) sont totalisées à part.
     private var linesSummary: String {
-        let labour = lines.filter { $0.category == .mainOeuvre }
-        let parts = lines.filter { $0.category != .mainOeuvre }
+        func total(_ selected: [ParsedInvoiceLine]) -> Int { selected.compactMap(\.amountCents).reduce(0, +) }
+        let discounts = lines.filter { ($0.amountCents ?? 0) < 0 }
+        let labour = lines.filter { $0.category == .mainOeuvre && ($0.amountCents ?? 0) >= 0 }
+        let parts = lines.filter { $0.category != .mainOeuvre && ($0.amountCents ?? 0) >= 0 }
         var details: [String] = []
-        if !parts.isEmpty { details.append("pièces " + Money.format(cents: parts.compactMap(\.amountCents).reduce(0, +))) }
-        if !labour.isEmpty { details.append("main-d'œuvre " + Money.format(cents: labour.compactMap(\.amountCents).reduce(0, +))) }
+        if !parts.isEmpty { details.append("pièces " + Money.format(cents: total(parts))) }
+        if !labour.isEmpty { details.append("main-d'œuvre " + Money.format(cents: total(labour))) }
+        if !discounts.isEmpty { details.append("remise " + Money.format(cents: total(discounts))) }
         return "\(lines.count) ligne\(lines.count > 1 ? "s" : "") (" + details.joined(separator: ", ") + ")"
     }
 }

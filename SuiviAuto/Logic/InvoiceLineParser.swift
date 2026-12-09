@@ -24,8 +24,10 @@ struct InvoiceTable: Equatable {
 /// Zone lue : de la ligne d'en-tête (désignation / description / libellé + montant / prix / qté) à la première ligne
 /// de totaux. Règles :
 /// - une ligne de nombres seuls avec au moins un montant positif (« 60,75 ») complète la ligne précédente ;
-/// - une ligne de nombres seuls sans montant positif est ignorée : code TVA (« 3 »), arrondi (« -0,38 »), ou
-///   référence déplacée par la lecture du scan (« 0311 », qu'on ne sait pas rattacher sûrement : elle est ignorée) ;
+/// - une ligne faite d'un seul montant négatif à deux décimales (« -0,38 ») est une remise : ligne « Remise »,
+///   catégorie `autre`, montant négatif ;
+/// - une autre ligne de nombres seuls sans montant positif est ignorée : code TVA (« 3 ») ou référence déplacée par
+///   la lecture du scan (« 0311 », qu'on ne sait pas rattacher sûrement : elle est ignorée) ;
 /// - une ligne de texte sans nombre avant les articles est le titre de section ; après, elle est ignorée ;
 /// - une ligne avec des nombres mais sans montant à deux décimales est ignorée.
 enum InvoiceLineParser {
@@ -39,6 +41,7 @@ enum InvoiceLineParser {
     private struct Row {
         var text: [String]
         var numbers: [Number]
+        var isDiscount = false
     }
 
     // MARK: - Lecture
@@ -56,6 +59,11 @@ enum InvoiceLineParser {
             if isHeaderVocabulary(folded) { continue }
             let (textColumns, numbers) = split(trimmed)
             if textColumns.isEmpty {
+                // Montant négatif seul : remise (ou arrondi) de la facture.
+                if numbers.count == 1, let n = numbers.first, n.cents < 0, n.decimals == 2, !n.isPercent {
+                    rows.append(Row(text: ["Remise"], numbers: numbers, isDiscount: true))
+                    continue
+                }
                 // Ligne de nombres seuls : suite de la ligne précédente si elle porte un montant positif.
                 if numbers.contains(where: { $0.decimals == 2 && !$0.isPercent && $0.cents > 0 }), !rows.isEmpty {
                     rows[rows.count - 1].numbers += numbers
@@ -73,7 +81,11 @@ enum InvoiceLineParser {
                 }
                 continue
             }
-            if let line = interpret(row) { table.lines.append(line) }
+            if row.isDiscount {
+                table.lines.append(ParsedInvoiceLine(label: "Remise", amountCents: row.numbers[0].cents, category: .autre))
+            } else if let line = interpret(row) {
+                table.lines.append(line)
+            }
         }
         return table
     }

@@ -15,9 +15,11 @@ final class InvoiceLineParserTests: XCTestCase {
             line("", "CTRL FCTIONNEL CALCULATEURS", quantity: 0.30, unit: 10_413, amount: 3_124, .mainOeuvre),
             line("0145", "ESSAI VEHICULE", quantity: 0.30, unit: 9_545, amount: 2_864, .mainOeuvre),
             line("1999", "REPROG CALCULATEUR", quantity: 0.20, unit: 8_678, amount: 1_736, .mainOeuvre),
+            line("", "Remise", amount: -38, .autre),
         ])
-        // « 0311 », « 3 » et l'arrondi « -0,38 » ne deviennent ni des lignes ni des montants.
-        XCTAssertFalse(t.lines.contains { [311, -38, 300, 3].contains($0.amountCents ?? 0) })
+        // « 0311 » et « 3 » ne deviennent ni des lignes ni des montants.
+        XCTAssertFalse(t.lines.contains { [311, 300, 3].contains($0.amountCents ?? 0) })
+        XCTAssertEqual(t.lines.compactMap(\.amountCents).reduce(0, +), 7_686)
     }
 
     func testAtelierBatterie() {
@@ -58,7 +60,8 @@ final class InvoiceLineParserTests: XCTestCase {
         3
         TOTAL HT   18,00
         """)
-        XCTAssertEqual(t.lines, [line("82 00 123 456", "FILTRE A AIR", unit: 2_000, amount: 1_800, .piece)])
+        XCTAssertEqual(t.lines, [line("82 00 123 456", "FILTRE A AIR", unit: 2_000, amount: 1_800, .piece),
+                                 line("", "Remise", amount: -2, .autre)])
     }
 
     func testDiscountWithPercentSign() {
@@ -83,8 +86,9 @@ final class InvoiceLineParserTests: XCTestCase {
 
     func testSumWarning() {
         let reprog = InvoiceLineParser.parse(InvoiceFixtures.atelierReprog).lines
-        XCTAssertEqual(InvoiceLineParser.warning(lines: reprog, amountHTCents: 7_686),
-                       "Les lignes (\(Money.format(cents: 7_724))) ne correspondent pas au total HT (\(Money.format(cents: 7_686)))")
+        XCTAssertNil(InvoiceLineParser.warning(lines: reprog, amountHTCents: 7_686))   // remise -0,38 comprise
+        XCTAssertEqual(InvoiceLineParser.warning(lines: reprog, amountHTCents: 7_724),
+                       "Les lignes (\(Money.format(cents: 7_686))) ne correspondent pas au total HT (\(Money.format(cents: 7_724)))")
         let batterie = InvoiceLineParser.parse(InvoiceFixtures.atelierBatterie).lines
         XCTAssertNil(InvoiceLineParser.warning(lines: batterie, amountHTCents: 39_694))
         XCTAssertNil(InvoiceLineParser.warning(lines: batterie, amountHTCents: 39_699))   // écart ≤ 0,05 €

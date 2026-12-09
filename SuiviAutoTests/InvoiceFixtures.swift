@@ -40,8 +40,8 @@ enum InvoiceFixtures {
     // Attendu : HT 76,86 ; TVA 16,14 ; TTC 93,00 ; n° facture 26100001 ; OR 700001 ; titre de section
     // « blocage adblue - reprog pour deblocage » ; lignes :
     //   CTRL FCTIONNEL CALCULATEURS 31,24 (mainOeuvre), 0145 ESSAI VEHICULE 28,64 (mainOeuvre),
-    //   1999 REPROG CALCULATEUR 17,36 (mainOeuvre) — somme 77,24 ≠ 76,86 : avertissement attendu
-    //   (l'arrondi -0,38 est ignoré) ; opérations : diagnostic, adblue ; type : Réparation.
+    //   1999 REPROG CALCULATEUR 17,36 (mainOeuvre), Remise -0,38 (autre) — somme 76,86 = total HT :
+    //   pas d'avertissement ; opérations : diagnostic, adblue ; type : Réparation.
 
     /// Facture d'atelier belge : batterie, « 60,75 » cassé sur la ligne suivante, taxe Bebat.
     static let atelierBatterie = """

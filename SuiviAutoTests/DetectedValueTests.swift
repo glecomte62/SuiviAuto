@@ -19,4 +19,11 @@ final class DetectedValueTests: XCTestCase {
         XCTAssertEqual(byLabel["Lignes"],
                        "3 lignes (pièces \(Money.format(cents: 33_619)), main-d'œuvre \(Money.format(cents: 6_075)))")
     }
+
+    func testInvoiceLinesSummaryWithDiscount() {
+        let e = InvoiceTextParser.parse(InvoiceFixtures.atelierReprog, calendar: T.calendar, now: T.date("2026-12-09"))
+        let byLabel = Dictionary(uniqueKeysWithValues: e.detectedValues.map { ($0.label, $0.value) })
+        XCTAssertEqual(byLabel["Lignes"],
+                       "4 lignes (main-d'œuvre \(Money.format(cents: 7_724)), remise \(Money.format(cents: -38)))")
+    }
 }
