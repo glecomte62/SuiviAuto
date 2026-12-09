@@ -100,7 +100,7 @@ struct InterventionFormView: View {
                     TextField("Montant (€)", text: $amountText, prompt: Text("ex. 189,90"))
                 }
                 Section("Opérations") {
-                    LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), alignment: .leading)],
                               alignment: .leading, spacing: 6) {
                         ForEach(MaintenanceOperation.allCases.filter { $0 != .autre }) { op in
                             Toggle(isOn: operationBinding(op)) { Label(op.label, systemImage: op.symbol) }

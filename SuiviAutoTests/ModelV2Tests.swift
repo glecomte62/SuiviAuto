@@ -24,7 +24,9 @@ final class ModelV2Tests: XCTestCase {
     func testOperationCatalog() {
         XCTAssertEqual(MaintenanceOperation.allCases.map(\.label), [
             "Vidange", "Courroie de distribution / accessoires", "Liquide de frein", "Plaquettes / Disques",
-            "Filtres", "Pneumatiques", "Contrôle technique", "Autre",
+            "Filtres", "Pneumatiques", "Contrôle technique", "Batterie", "Diagnostic / électronique", "Climatisation",
+            "Embrayage", "Échappement", "Amortisseurs", "Géométrie / parallélisme", "Essuie-glaces", "Éclairage",
+            "AdBlue", "Autre",
         ])
         XCTAssertEqual(MaintenanceOperation.vidange.suggestedRuleKey, "vidange")
         XCTAssertEqual(MaintenanceOperation.courroie.suggestedRuleKey, "courroie")
@@ -48,9 +50,9 @@ final class ModelV2Tests: XCTestCase {
             ("Vidange boîte de vitesses", []),
             ("Vidange + filtre à huile", [.vidange, .filtres]),
             ("Vidange boîte + vidange moteur", [.vidange]),
-            ("Disque d'embrayage", []),
+            ("Disque d'embrayage", [.embrayage]),
             ("Disques et plaquettes AV", [.freins]),
-            ("Purge clim", []),
+            ("Purge clim", [.climatisation]),
             ("Purge du liquide de frein", [.liquideFrein]),
             ("Purge circuit de freinage", [.liquideFrein]),
             ("Auto Distribution SAS", []),

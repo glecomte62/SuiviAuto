@@ -2,7 +2,10 @@ import Foundation
 
 /// Catalogue des opérations d'entretien (ordre = ordre d'affichage et de stockage).
 enum MaintenanceOperation: String, CaseIterable, Identifiable, Codable {
-    case vidange, courroie, liquideFrein, freins, filtres, pneus, controleTechnique, autre
+    // Nouvelles opérations toujours insérées avant `autre` : les codes enregistrés restent valables.
+    case vidange, courroie, liquideFrein, freins, filtres, pneus, controleTechnique
+    case batterie, diagnostic, climatisation, embrayage, echappement, amortisseurs, geometrie, essuieGlaces, eclairage, adblue
+    case autre
 
     var id: String { rawValue }
 
@@ -15,6 +18,16 @@ enum MaintenanceOperation: String, CaseIterable, Identifiable, Codable {
         case .filtres: "Filtres"
         case .pneus: "Pneumatiques"
         case .controleTechnique: "Contrôle technique"
+        case .batterie: "Batterie"
+        case .diagnostic: "Diagnostic / électronique"
+        case .climatisation: "Climatisation"
+        case .embrayage: "Embrayage"
+        case .echappement: "Échappement"
+        case .amortisseurs: "Amortisseurs"
+        case .geometrie: "Géométrie / parallélisme"
+        case .essuieGlaces: "Essuie-glaces"
+        case .eclairage: "Éclairage"
+        case .adblue: "AdBlue"
         case .autre: "Autre"
         }
     }
@@ -28,6 +41,16 @@ enum MaintenanceOperation: String, CaseIterable, Identifiable, Codable {
         case .filtres: "line.3.horizontal.decrease.circle.fill"
         case .pneus: "circle.dashed"
         case .controleTechnique: "checkmark.seal.fill"
+        case .batterie: "minus.plus.batteryblock.fill"
+        case .diagnostic: "cpu"
+        case .climatisation: "snowflake"
+        case .embrayage: "gearshape.fill"
+        case .echappement: "smoke.fill"
+        case .amortisseurs: "arrow.up.and.down.circle.fill"
+        case .geometrie: "angle"
+        case .essuieGlaces: "windshield.front.and.wiper"
+        case .eclairage: "headlight.high.beam.fill"
+        case .adblue: "drop.halffull"
         case .autre: "ellipsis.circle.fill"
         }
     }
@@ -50,8 +73,19 @@ enum MaintenanceOperation: String, CaseIterable, Identifiable, Codable {
         case .liquideFrein: ["liquide de frein", "purge"]
         case .freins: ["plaquette", "disque"]
         case .filtres: ["filtre"]
-        case .pneus: ["pneu", "pneumatique", "equilibrage", "parallelisme"]
+        case .pneus: ["pneu", "pneumatique", "equilibrage"]
         case .controleTechnique: ["controle technique"]
+        case .batterie: ["batterie"]
+        case .diagnostic: ["diagnostic", "electronique", "calculateur", "reprog"]
+        case .climatisation: ["clim", "recharge gaz"]
+        case .embrayage: ["embrayage"]
+        case .echappement: ["echappement", "silencieux", "catalyseur", "fap"]
+        case .amortisseurs: ["amortisseur"]
+        case .geometrie: ["geometrie", "parallelisme"]
+        case .essuieGlaces: ["essuie glace", "balai"]
+        // « feu » seul est trop vague (coupe-feu, feuille…).
+        case .eclairage: ["ampoule", "phare", "optique", "feu arriere", "feu avant", "feux arriere", "feux avant"]
+        case .adblue: ["adblue", "ad blue"]
         case .autre: []
         }
     }
