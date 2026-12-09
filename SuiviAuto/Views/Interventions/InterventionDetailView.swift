@@ -189,12 +189,13 @@ struct InterventionDetailView: View {
     private func importFiles(_ urls: [URL]) -> Bool {
         var imported: [String] = []
         var rejected: [String] = []
+        let undo = ManualUndo()
         for url in urls {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
                 let doc = try DocumentStore.shared.importFile(at: url)
-                context.insert(doc)
+                undo.insert(doc, in: context)
                 doc.intervention = intervention
                 imported.append(doc.fileName)
             } catch {
@@ -203,7 +204,7 @@ struct InterventionDetailView: View {
         }
         if !imported.isEmpty {
             do {
-                try DeletionService.saveOrRollback(context)
+                try DeletionService.saveOrUndo(context, undo: undo)
             } catch {
                 // Aucun fichier orphelin : les copies non référencées sont supprimées.
                 imported.forEach(DocumentStore.shared.delete(fileName:))
@@ -218,7 +219,7 @@ struct InterventionDetailView: View {
     }
 
     private func save() {
-        do { try DeletionService.saveOrRollback(context) }
+        do { try DeletionService.saveOrUndo(context) }
         catch { appState.errorMessage = "Enregistrement impossible : \(error.localizedDescription)" }
     }
 }

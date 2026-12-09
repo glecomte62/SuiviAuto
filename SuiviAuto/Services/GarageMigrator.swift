@@ -24,7 +24,10 @@ enum GarageMigrator {
 
         var created = 0
         var linked = 0
+        let undo = ManualUndo()
         for intervention in pending {
+            let (wasMigrated, previousRef) = (intervention.garageTextMigrated, intervention.garageRef)
+            undo.onUndo { intervention.garageTextMigrated = wasMigrated; intervention.garageRef = previousRef }
             intervention.garageTextMigrated = true
             // Déjà liée (ex. choisie dans le formulaire) : seulement marquée, pour ne plus être relue.
             guard intervention.garageRef == nil else { continue }
@@ -36,14 +39,14 @@ enum GarageMigrator {
                 garage = existing
             } else {
                 garage = Garage(name: cleaned)
-                context.insert(garage)
+                undo.insert(garage, in: context)
                 byKey[key] = garage
                 created += 1
             }
             intervention.garageRef = garage
             linked += 1
         }
-        try DeletionService.saveOrRollback(context)
+        try DeletionService.saveOrUndo(context, undo: undo)
         return Result(created: created, linked: linked)
     }
 }

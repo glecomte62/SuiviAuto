@@ -149,12 +149,15 @@ struct DeadlineFormView: View {
             errorMessage = DeadlineService.changedElsewhereMessage
             return
         }
+        // En cas d'échec : annulation manuelle, sans `context.rollback()` après une insertion (voir `ManualUndo`).
+        let undo = ManualUndo()
         let target: Deadline
         if let deadline {
             target = deadline
+            undo.remember(deadline)
         } else {
             target = Deadline(label: label, dueDate: dueDate, repeatsYearly: repeatsYearly)
-            context.insert(target)
+            undo.insert(target, in: context)
             target.car = car
         }
         target.label = label.trimmingCharacters(in: .whitespaces)
@@ -173,14 +176,14 @@ struct DeadlineFormView: View {
             target.repeatsYearly = false
         }
         saving = true
-        let attached = pending.attach(to: target, in: context)
+        let attached = pending.attach(to: target, in: context, undo: undo)
         do {
-            try DeletionService.save(context, deleting: removedExisting)
+            try DeletionService.save(context, deleting: removedExisting, undo: undo)
             removedExisting = []
             saved = true
             dismiss()
         } catch {
-            // Rollback déjà fait : les documents ajoutés repassent en attente, les retraits restent à appliquer.
+            // Annulation déjà faite : les documents ajoutés repassent en attente, les retraits restent à appliquer.
             pending.restore(attached)
             saving = false
             errorMessage = "Enregistrement impossible : \(error.localizedDescription)"

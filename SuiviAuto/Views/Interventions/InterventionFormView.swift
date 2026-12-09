@@ -268,12 +268,15 @@ struct InterventionFormView: View {
                 return
             }
         }
+        // En cas d'échec : annulation manuelle, sans `context.rollback()` après une insertion (voir `ManualUndo`).
+        let undo = ManualUndo()
         let target: Intervention
         if let intervention {
             target = intervention
+            undo.remember(intervention)
         } else {
             target = Intervention(date: date, mileage: mileage ?? 0, kind: kind)
-            context.insert(target)
+            undo.insert(target, in: context)
             target.car = car
         }
         target.date = date
@@ -304,22 +307,25 @@ struct InterventionFormView: View {
         target.repairOrderNumber = repairOrderNumber.trimmingCharacters(in: .whitespaces)
         target.amountHTCents = Money.parse(amountHTText)
         target.vatCents = Money.parse(vatText)
-        InterventionDraft.replaceInvoiceLines(of: target, with: invoiceLines, in: context)
+        InterventionDraft.replaceInvoiceLines(of: target, with: invoiceLines, in: context, undo: undo)
         saving = true
-        let attached = pending.attach(to: target, in: context)
+        let attached = pending.attach(to: target, in: context, undo: undo)
         do {
             if let deadline = completingDeadline, status == .facture {
-                try DeadlineService.complete(deadline, with: target, in: context)
+                try DeadlineService.complete(deadline, with: target, in: context, undo: undo)
             } else {
-                try DeletionService.saveOrRollback(context)
+                try DeletionService.saveOrUndo(context, undo: undo)
             }
             completingDeadline = nil
             saved = true
             dismiss()
         } catch {
-            // `complete` peut échouer avant d'enregistrer : on annule aussi dans ce cas (sans effet si déjà fait).
-            context.rollback()
-            // Les documents insérés ont disparu avec le rollback : on les remet en attente pour un nouvel essai.
+            // `complete` peut échouer avant d'enregistrer (autre voiture) : on annule aussi dans ce cas.
+            // Après un échec d'enregistrement, l'annulation est déjà faite : `run` ne refait rien.
+            undo.run(in: context)
+            // Échéance supprimée puis restaurée : la copie remplace l'original.
+            if let deadline = completingDeadline { completingDeadline = undo.current(deadline) }
+            // Les documents insérés ont été retirés du contexte : on les remet en attente pour un nouvel essai.
             pending.restore(attached)
             saving = false
             errorMessage = "Enregistrement impossible : \(error.localizedDescription)"

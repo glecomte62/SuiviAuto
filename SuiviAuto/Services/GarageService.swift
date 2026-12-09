@@ -32,7 +32,7 @@ enum GarageService {
             intervention.garageRef = nil
         }
         context.delete(garage)
-        try DeletionService.saveOrRollback(context)
+        try DeletionService.saveOrUndo(context)
     }
 
     /// Toutes voitures confondues, de la plus récente à la plus ancienne.

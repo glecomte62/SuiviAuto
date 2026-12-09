@@ -9,9 +9,10 @@ enum VehicleDocuments {
     static func add(urls: [URL], to car: Car, in context: ModelContext, store: DocumentStore = .shared) throws -> [String] {
         let pending = PendingAttachments(store: store)
         let rejected = pending.add(urls: urls)
-        let snapshot = pending.attach(to: car, label: "", in: context)
+        let undo = ManualUndo()
+        let snapshot = pending.attach(to: car, label: "", in: context, undo: undo)
         do {
-            try DeletionService.saveOrRollback(context)
+            try DeletionService.saveOrUndo(context, undo: undo)
         } catch {
             snapshot.forEach { store.delete(fileName: $0.fileName) }
             throw error

@@ -94,19 +94,18 @@ enum InterventionDraft {
     /// Remplace les lignes de l'intervention par celles du formulaire (lignes vides ignorées), sans enregistrer.
     /// Rien n'est touché si les lignes n'ont pas changé.
     static func replaceInvoiceLines(of intervention: Intervention, with drafts: [InvoiceLineDraft],
-                                    in context: ModelContext) {
+                                    in context: ModelContext, undo: ManualUndo = ManualUndo()) {
         let wanted = drafts.filter { !$0.isEmpty }
         guard intervention.sortedInvoiceLines.map({ InvoiceLineDraft($0).parsed }) != wanted.map(\.parsed) else { return }
         for old in intervention.invoiceLines {
-            old.intervention = nil
-            context.delete(old)
+            undo.delete(old, in: context)
         }
         for (position, draft) in wanted.enumerated() {
             let p = draft.parsed
             let line = InvoiceLine(position: position, reference: p.reference, label: p.label, quantity: p.quantity,
                                    unitPriceCents: p.unitPriceCents, discountPercent: p.discountPercent,
                                    amountCents: p.amountCents, category: p.category)
-            context.insert(line)
+            undo.insert(line, in: context)
             line.intervention = intervention
         }
     }

@@ -99,7 +99,7 @@ final class DeletionServiceTests: XCTestCase {
     func testSaveOrRollbackPersistsChanges() throws {
         let car = Car(name: "Clio", firstRegistrationDate: T.date("2020-01-01"))
         ctx.insert(car)
-        try DeletionService.saveOrRollback(ctx)
+        try DeletionService.saveOrUndo(ctx)
         XCTAssertFalse(ctx.hasChanges)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Car>()), 1)
     }

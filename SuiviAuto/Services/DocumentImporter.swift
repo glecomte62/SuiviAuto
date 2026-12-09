@@ -31,7 +31,8 @@ enum DocumentImporter {
                                  save: (ModelContext) throws -> Void = { try $0.save() }) throws -> ImportSummary {
         var summary = ImportSummary()
         var copied: [String] = []
-        var undo = Undo()
+        // Annulation manuelle (voir `ManualUndo`) : jamais `context.rollback()`.
+        let undo = ManualUndo()
         /// Garages créés pendant cet import, par nom normalisé : un seul par nom.
         var createdGarages: [String: Garage] = [:]
         do {
@@ -40,11 +41,11 @@ enum DocumentImporter {
                 let doc = try store.importFile(at: c.fileURL)
                 copied.append(doc.fileName)
                 context.insert(doc)
-                undo.created.append(doc)
+                undo.track(doc)
                 switch c.type {
                 case .invoice:
                     let i = makeIntervention(c, car: car, kind: InterventionClassifier.kind(for: c.operations), in: context)
-                    undo.created.append(i)
+                    undo.track(i)
                     i.status = c.isQuote ? .devis : .facture
                     i.operations = c.operations
                     i.title = c.title.trimmingCharacters(in: .whitespaces)
@@ -58,7 +59,7 @@ enum DocumentImporter {
                                                discountPercent: parsed.discountPercent, amountCents: parsed.amountCents,
                                                category: parsed.category)
                         context.insert(line)
-                        undo.created.append(line)
+                        undo.track(line)
                         line.intervention = i
                     }
                     switch c.garageChoice {
@@ -73,7 +74,7 @@ enum DocumentImporter {
                         } else if !key.isEmpty {
                             let g = GarageService.makeGarage(from: header)
                             context.insert(g)
-                            undo.created.append(g)
+                            undo.track(g)
                             createdGarages[key] = g
                             i.garageRef = g
                         }
@@ -87,7 +88,7 @@ enum DocumentImporter {
                     summary.interventions += 1
                 case .ctReport:
                     let i = makeIntervention(c, car: car, kind: .controleTechnique, in: context)
-                    undo.created.append(i)
+                    undo.track(i)
                     i.ctResult = c.ctResult
                     i.ctValidUntil = c.ctValidUntil
                     if let center = c.center {
@@ -114,7 +115,7 @@ enum DocumentImporter {
                                                                            repeatsYearly: true, notes: "", insurer: ""))
                         let d = Deadline(label: f.label, dueDate: f.dueDate, repeatsYearly: f.repeatsYearly)
                         context.insert(d)
-                        undo.created.append(d)
+                        undo.track(d)
                         d.car = car
                         apply(f, to: d)
                         doc.deadline = d
@@ -140,45 +141,6 @@ enum DocumentImporter {
             throw error
         }
         return summary
-    }
-
-    /// Annulation d'un import qui a échoué. `context.rollback()` n'est pas utilisé : dans cette version de
-    /// SwiftData, après l'annulation d'une intervention et d'un document insérés et liés à une voiture
-    /// existante, la lecture de `car.documents` fait planter l'app (relation inverse périmée). On détache et
-    /// on supprime donc les objets créés, puis on remet les valeurs d'origine des objets existants modifiés.
-    /// Le contexte peut rester « modifié » : un enregistrement ultérieur ne change alors rien.
-    private struct Undo {
-        var created: [any PersistentModel] = []
-        private var restores: [() -> Void] = []
-
-        mutating func remember(_ d: Deadline) {
-            let (label, modeRaw, dueDate, repeatsYearly) = (d.label, d.modeRaw, d.dueDate, d.repeatsYearly)
-            let (notes, insurer, targetMileage, intervalKm) = (d.notes, d.insurer, d.targetMileage, d.intervalKm)
-            restores.append {
-                d.label = label; d.modeRaw = modeRaw; d.dueDate = dueDate; d.repeatsYearly = repeatsYearly
-                d.notes = notes; d.insurer = insurer; d.targetMileage = targetMileage; d.intervalKm = intervalKm
-            }
-        }
-
-        mutating func remember(_ car: Car) {
-            let (brand, modelName, plate, vin) = (car.brand, car.modelName, car.plate, car.vin)
-            restores.append { car.brand = brand; car.modelName = modelName; car.plate = plate; car.vin = vin }
-        }
-
-        func run(in context: ModelContext) {
-            for object in created.reversed() {
-                switch object {
-                case let d as StoredDocument: d.car = nil; d.intervention = nil; d.deadline = nil
-                case let i as Intervention: i.car = nil; i.garageRef = nil
-                case let d as Deadline: d.car = nil
-                case let l as InvoiceLine: l.intervention = nil
-                default: break
-                }
-            }
-            for object in created { context.delete(object) }
-            // Ordre inverse : une même fiche modifiée deux fois retrouve sa toute première valeur.
-            for restore in restores.reversed() { restore() }
-        }
     }
 
     private static func makeIntervention(_ c: ImportCandidate, car: Car, kind: InterventionKind,

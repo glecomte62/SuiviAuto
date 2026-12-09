@@ -271,13 +271,17 @@ struct CarFormView: View {
             errorMessage = "La date d'achat doit être le jour de la 1re immatriculation ou après."
             return
         }
+        // En cas d'échec : annulation manuelle, sans `context.rollback()` après une insertion (voir `ManualUndo`).
+        let undo = ManualUndo()
         let target: Car
         if let car {
             target = car
+            undo.remember(car)
         } else {
             target = Car(name: name, firstRegistrationDate: firstRegistrationDate, colorHex: colorHex)
-            context.insert(target)
+            undo.insert(target, in: context)
             target.addDefaultRules(in: context)
+            target.rules.forEach(undo.track)
         }
         target.name = name.trimmingCharacters(in: .whitespaces)
         target.brand = brand; target.modelName = modelName; target.plate = plate.uppercased(); target.vin = vin.uppercased()
@@ -286,16 +290,15 @@ struct CarFormView: View {
         target.beRegion = country == .be ? beRegion : nil
         target.purchaseDate = usedPurchase ? purchaseDate : nil
         target.purchaseMileage = usedPurchase ? purchaseMileage : nil
-        let attached = keepRegistration ? pending.attach(to: target, label: "Carte grise", in: context) : []
+        let attached = keepRegistration ? pending.attach(to: target, label: "Carte grise", in: context, undo: undo) : []
         do {
-            try context.save()
+            try DeletionService.saveOrUndo(context, undo: undo)
             if !keepRegistration { pending.discard() }
             saved = true
             if car == nil { onCreated?(target) }
             dismiss()
         } catch {
-            // Annule l'insertion (voiture + règles) ou les modifications : rien de partiellement créé ne reste.
-            context.rollback()
+            // Insertion (voiture + règles) ou modifications déjà annulées : rien de partiellement créé ne reste.
             pending.restore(attached)
             errorMessage = error.localizedDescription
         }
