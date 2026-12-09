@@ -144,6 +144,29 @@ final class InvoiceTextParserTests: XCTestCase {
         XCTAssertNil(parse("Prochain entretien à faire à 60 000 km").mileage)
     }
 
+    func testBelgianTotalWithLabelOnNextLine() {
+        // Facture belge : pas de « TTC », le libellé « A PAYER » est seul sous la ligne des montants.
+        let text = """
+        GARAGE DES TESTS SA
+        FACTURE ATELIER
+        Date Facture   12/10/2026
+        Description   Prix Brut   Qtes.   Montant
+        CONTROLE CALCULATEUR   100,00   0,30   30,00
+        Code/Taux TVA   Montant HT   Montant TVA   TOTAL HT   50,00
+        TVA   10,50
+        3   21,00   50,00   10,50   60,50 €
+        A PAYER
+        """
+        XCTAssertEqual(parse(text).amountCents, 6_050)
+    }
+
+    func testBelgianAndDutchTotals() {
+        XCTAssertEqual(parse("Total HT 100,00\nTotal TVAC 121,00").amountCents, 12_100)
+        XCTAssertEqual(parse("Totaal excl. btw 100,00\nTe betalen 121,00 EUR").amountCents, 12_100)
+        XCTAssertEqual(parse("Totaal incl. btw   121,00").amountCents, 12_100)
+        XCTAssertEqual(parse("Montant à payer\n75,00 €").amountCents, 7_500)
+    }
+
     func testAmountWithoutCentsAndNegativeLines() {
         XCTAssertEqual(parse("Total TTC 190 €").amountCents, 19_000)
         XCTAssertEqual(parse("Total TTC 1 250 EUR").amountCents, 125_000)

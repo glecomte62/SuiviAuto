@@ -103,14 +103,35 @@ enum InvoiceTextParser {
 
     // MARK: - Montant
 
+    /// Libellés du montant toutes taxes comprises (France, Belgique, néerlandais), du plus sûr au moins sûr.
+    private static let totalLabelGroups: [[String]] = [
+        ["ttc", "tvac", "tva comprise", "tva incluse", "incl btw", "btw inbegrepen"],
+        ["net a payer", "a payer", "te betalen"],
+    ]
+    private static let excludedTotalWords = ["ht", "htva", "hors taxe", "hors tva", "excl", "exclusief"]
+
     private static func findAmount(_ lines: [String]) -> Int? {
-        let ttc = lines.filter { $0.contains("ttc") }
-        let net = lines.filter { $0.contains("net a payer") }
-        let total = lines.filter { $0.contains("total") && !$0.contains(" ht") && !$0.hasPrefix("ht") }
-        for group in [ttc, net, total] {
-            if let best = group.flatMap(amounts(in:)).max() { return best }
+        // Mots séparés par une seule espace, ponctuation retirée, pour comparer les libellés.
+        let words = lines.map { " " + $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ") + " " }
+        func has(_ index: Int, _ label: String) -> Bool { words[index].contains(" \(label) ") }
+
+        /// Montants des lignes portant un libellé ; un libellé seul sur sa ligne prend les montants des lignes voisines
+        /// (libellé et montant séparés par la lecture du scan).
+        func labelledAmounts(where matches: (Int) -> Bool) -> [Int] {
+            lines.indices.filter(matches).flatMap { index -> [Int] in
+                let own = amounts(in: lines[index])
+                if !own.isEmpty { return own }
+                return [index - 1, index + 1].filter(lines.indices.contains).flatMap { amounts(in: lines[$0]) }
+            }
         }
-        return nil
+
+        for group in totalLabelGroups {
+            if let best = labelledAmounts(where: { i in group.contains { has(i, $0) } }).max() { return best }
+        }
+        let total = labelledAmounts(where: { i in
+            (has(i, "total") || has(i, "totaal")) && !excludedTotalWords.contains { has(i, $0) }
+        })
+        return total.max()
     }
 
     /// Montants positifs d'une ligne, en centimes (« 189,90 », « 1 250,00 », « 190 € ») ; les avoirs (« -50,00 ») sont ignorés.
