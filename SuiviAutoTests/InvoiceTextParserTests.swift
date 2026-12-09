@@ -173,4 +173,111 @@ final class InvoiceTextParserTests: XCTestCase {
         XCTAssertEqual(parse("Total TTC 189,90 €\nAvoir TTC -250,00").amountCents, 18_990)
         XCTAssertEqual(parse("Total TTC -50,00\nNet à payer 139,90").amountCents, 13_990)
     }
+
+    // MARK: - Détail des factures (2.1)
+
+    func testAtelierReprogTotalsAndNumbers() {
+        let r = parse(InvoiceFixtures.atelierReprog, now: T.date("2026-12-09"))
+        XCTAssertEqual(r.amountHTCents, 7_686)
+        XCTAssertEqual(r.vatCents, 1_614)
+        XCTAssertEqual(r.amountCents, 9_300)
+        XCTAssertEqual(r.invoiceNumber, "26100001")
+        XCTAssertEqual(r.repairOrderNumber, "700001")
+        XCTAssertEqual(r.date, T.date("2026-11-27"))
+        XCTAssertEqual(r.mileage, 74_086)
+        XCTAssertEqual(r.sectionTitle, "blocage adblue - reprog pour deblocage")
+        XCTAssertEqual(r.lines.map(\.amountCents), [3_124, 2_864, 1_736])
+        XCTAssertEqual(r.lines.map(\.category), [.mainOeuvre, .mainOeuvre, .mainOeuvre])
+        XCTAssertEqual(r.lines.map(\.reference), ["", "0145", "1999"])
+        XCTAssertEqual(r.linesWarning,
+                       "Les lignes (\(Money.format(cents: 7_724))) ne correspondent pas au total HT (\(Money.format(cents: 7_686)))")
+        XCTAssertEqual(r.operations, [.diagnostic, .adblue])
+        XCTAssertEqual(InterventionClassifier.kind(for: r.operations), .reparation)
+        XCTAssertEqual(r.garage?.name, "Garage des Tests")
+    }
+
+    func testAtelierBatterieTotalsAndNumbers() {
+        let r = parse(InvoiceFixtures.atelierBatterie, now: T.date("2026-12-09"))
+        XCTAssertEqual(r.amountHTCents, 39_694)
+        XCTAssertEqual(r.vatCents, 8_336)
+        XCTAssertEqual(r.amountCents, 48_030)
+        XCTAssertEqual(r.invoiceNumber, "26100002")
+        XCTAssertEqual(r.repairOrderNumber, "700002")
+        XCTAssertEqual(r.sectionTitle, "Batterie 90Ah 900A VRLA")
+        XCTAssertEqual(r.lines.map(\.label), ["DEPOSE - REPOSE BATTERIE 12V", "VRLA L5 90AH 900A", "BEBAT"])
+        XCTAssertEqual(r.lines.map(\.amountCents), [6_075, 33_601, 18])
+        XCTAssertEqual(r.lines.map(\.category), [.mainOeuvre, .piece, .taxe])
+        XCTAssertNil(r.linesWarning)
+        XCTAssertEqual(r.operations, [.batterie])
+        XCTAssertEqual(InterventionClassifier.kind(for: r.operations), .reparation)
+        XCTAssertEqual(r.garage, InvoiceHeader(name: "Garage des Tests", address: "Rue de l'Exemple 12, 7000 Mons",
+                                               phone: "065/00.00.00"))
+    }
+
+    func testFrancaiseTotalsAndNumbers() {
+        let r = parse(InvoiceFixtures.francaise)
+        XCTAssertEqual(r.invoiceNumber, "F2026-0142")
+        XCTAssertEqual(r.repairOrderNumber, nil)
+        XCTAssertEqual(r.amountHTCents, 11_700)
+        XCTAssertEqual(r.vatCents, 2_340)
+        XCTAssertEqual(r.amountCents, 14_040)
+        XCTAssertEqual(r.lines.map(\.amountCents), [6_210, 1_490, 4_000])
+        XCTAssertEqual(r.lines.map(\.category), [.piece, .piece, .mainOeuvre])
+        XCTAssertNil(r.linesWarning)
+        XCTAssertEqual(r.garage, InvoiceHeader(name: "GARAGE DU NORD", address: "12 rue de la Paix 59000 Lille",
+                                               phone: "03 20 00 00 00"))
+        XCTAssertEqual(r.operations, [.vidange, .filtres])
+        XCTAssertEqual(InterventionClassifier.kind(for: r.operations), .entretien)
+    }
+
+    func testVATRulesAndFallback() {
+        XCTAssertEqual(parse("Total HT 100,00\nTVA 21,00 %   21,00\nTotal TTC 121,00").vatCents, 2_100)
+        XCTAssertEqual(parse("Montant HT 100,00\nTVA (20%) : 20,00\nNet à payer 120,00").vatCents, 2_000)
+        XCTAssertEqual(parse("Totaal excl. btw 100,00\nBTW 21%   21,00\nTe betalen 121,00").amountHTCents, 10_000)
+        // Sans ligne de TVA : TTC − HT.
+        XCTAssertEqual(parse("Total HT 100,00\nTotal TTC 120,00").vatCents, 2_000)
+        // Le numéro de TVA (« TVA BE 0123.456.789 ») n'est pas un montant.
+        let r = parse("TVA BE 0123.456.789\nN° TVA   BE0123456789")
+        XCTAssertNil(r.vatCents)
+        XCTAssertNil(r.amountHTCents)
+    }
+
+    func testInvoiceNumberLabels() {
+        XCTAssertEqual(parse("Facture n° 4512 du 05/03/2026").invoiceNumber, "4512")
+        XCTAssertEqual(parse("FACTURE N°: FA-2026/118").invoiceNumber, "FA-2026/118")
+        XCTAssertEqual(parse("Factuur nr. 2026123").invoiceNumber, "2026123")
+        XCTAssertEqual(parse("Ordre de réparation n° OR-5521").repairOrderNumber, "OR-5521")
+        XCTAssertEqual(parse("N° FACT:   26100001   N° CLIENT: 111111").invoiceNumber, "26100001")
+    }
+
+    /// Jamais l'IBAN, le numéro de TVA, le n° client, un téléphone ou une date comme n° de facture ou montant.
+    func testInvoiceNumberIgnoresOtherIdentifiers() {
+        let r = parse("""
+        GARAGE INVENTÉ
+        TVA BE 0123.456.789
+        BE00 0000 0000 0000
+        N° Client 111.111
+        Tél. 065/00.00.00
+        FACTURE
+        Date Facture   27/11/2026
+        """)
+        XCTAssertNil(r.invoiceNumber)
+        XCTAssertNil(r.amountHTCents)
+        XCTAssertNil(r.vatCents)
+        XCTAssertNil(r.amountCents)
+        XCTAssertNil(parse("FACTURE\n27/11/2026").invoiceNumber)
+        XCTAssertNil(parse("FACTURE\n065/00.00.00").invoiceNumber)
+        XCTAssertEqual(parse("FACTURE\n26100009").invoiceNumber, "26100009")
+    }
+
+    func testOnlyLinesIsNotEmpty() {
+        XCTAssertFalse(parse("Désignation   Montant\nPlaquettes AV   89,00").isEmpty)
+        XCTAssertTrue(parse("Merci de votre visite").isEmpty)
+    }
+
+    func testOperationsAlsoFromSectionTitle() {
+        let r = parse("Désignation   Qté   Montant\nRemplacement embrayage\nKIT 620 3456   1   350,00")
+        XCTAssertEqual(r.sectionTitle, "Remplacement embrayage")
+        XCTAssertEqual(r.operations, [.embrayage])
+    }
 }

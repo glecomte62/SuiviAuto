@@ -37,6 +37,8 @@ enum CTReportTextParser {
     static func parse(_ text: String, calendar: Calendar = .current, now: Date = .now) -> CTReportExtraction {
         var invoice = InvoiceTextParser.parse(text, calendar: calendar, now: now)
         invoice.operations = []
+        // Un PV n'a ni tableau de lignes ni garage (le centre est lu à part).
+        invoice.lines = []; invoice.sectionTitle = nil; invoice.linesWarning = nil; invoice.garage = nil
         let lines = text.components(separatedBy: .newlines)
         let folded = lines.map(MaintenanceOperation.fold)
         return CTReportExtraction(invoice: invoice,
