@@ -4,6 +4,8 @@ SuiviAuto vous aide à suivre l'entretien de vos voitures sur Mac. Vous y rangez
 
 *Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet, **sauf le numéro VIN quand vous cliquez sur *Compléter via le VIN*** (service public gratuit de la NHTSA).
 
+> **Nouveautés 2.2 :** fiche d'identité de la voiture dans le résumé (logos de la marque et de l'assureur, plaque, n° de châssis à copier, âge, assurance, CT, prochain entretien, garage habituel, carte grise).
+>
 > **Nouveautés 2.1 :** lecture de la carte grise, du PV de contrôle technique et de l'attestation d'assurance ; voitures belges (plaques, règles du CT par région) ; logos des marques et des assureurs ; documents du véhicule ; **import groupé** de documents ([§ 5](#importer-plusieurs-documents-dun-coup)) ; **détail des factures** ligne par ligne ([§ 4](#le-détail-de-la-facture)).
 
 ---
@@ -63,7 +65,7 @@ La fenêtre est divisée en **trois colonnes** :
 |---|---|
 | **À gauche** (barre latérale) | **Tableau de bord** en haut, puis **Mes voitures**, puis **Garages**. Chaque voiture a sa photo (en entier, dans un carré arrondi) ou sa pastille de couleur. Une icône orange ⏰ ou rouge ⚠️ signale une échéance proche ou dépassée. Le bouton **+** ajoute une voiture ; le **+** de la section **Garages** ajoute un garage (voir [§ 11](#11-les-garages-et-leurs-contacts)). |
 | **Au milieu** | Le contenu de la voiture choisie, réparti en onglets : **Interventions · Carnet · Km · Règles · Échéances · Infos**. Pour le tableau de bord : la liste des prochaines échéances. Pour un garage : sa fiche. |
-| **À droite** (détail) | La fiche de l'intervention sélectionnée. Si aucune intervention n'est sélectionnée : le résumé de la voiture. Pour le tableau de bord : les graphiques. Pour un garage : son historique. |
+| **À droite** (détail) | La fiche de l'intervention sélectionnée. Si aucune intervention n'est sélectionnée : le résumé de la voiture, avec sa **fiche d'identité** (voir [§ 12](#12-le-tableau-de-bord)). Pour le tableau de bord : les graphiques. Pour un garage : son historique. |
 
 ### Les couleurs des badges
 
@@ -463,7 +465,15 @@ Cliquez sur **Tableau de bord** en haut de la barre latérale.
   - **Kilométrage** : le km estimé de chaque voiture et une courbe par voiture, dans sa couleur ;
   - **Dépenses par année** : un histogramme empilé par voiture. Seules les **factures avec un montant** comptent (pas les devis).
 
-Le **résumé d'une voiture** (colonne de droite quand aucune intervention n'est sélectionnée) montre la même chose pour elle seule : km estimé, dépenses de l'année et toutes ses échéances.
+Le **résumé d'une voiture** (colonne de droite quand aucune intervention n'est sélectionnée) commence par sa **fiche d'identité** :
+
+- le **logo de la marque** en grand, le nom et le modèle, et la **plaque** dessinée (française ou belge) ;
+- le **n° de châssis** (bouton **Copier**), la 1re immatriculation et l'**âge**, le carburant, le km estimé ;
+- l'**assurance** avec le **logo de l'assureur**, sa date de fin et une pastille (vert, orange, rouge) ; « Aucune assurance enregistrée » si aucune échéance n'a d'assureur (voir [§ 10](#10-les-échéances-assurance-pneus-courroie)) ;
+- le **contrôle technique** et l'**entretien le plus proche**, avec leur pastille (« ✓ 4 mois », « dans 15 j », « 800 km », « dépassé ») ;
+- le **garage habituel** (celui qui a le plus de factures ; clic sur son nom pour ouvrir sa fiche, bouton **Appeler**) et la **carte grise** si elle est rangée dans les documents du véhicule (bouton **Ouvrir**).
+
+Une marque ou un assureur sans logo connu s'affiche avec ses initiales. Dessous : km estimé, dépenses de l'année et toutes les échéances de la voiture.
 
 ---
 
