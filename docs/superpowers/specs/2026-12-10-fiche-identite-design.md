@@ -53,8 +53,9 @@ Couleurs et seuils de `DueStatus` (vert / orange / rouge : 60 jours, 1 000 km), 
 - bientôt : « dans 15 j » ou « 800 km » ;
 - dépassé : « dépassé ».
 
-La durée et les km restants viennent de `DueItem` (date et km d'échéance) ; une règle mixte affiche ce qui arrive en
-premier, comme `DueAggregator`.
+Règle de choix : km restants s'ils sont connus **et** ≤ 1 000 km (c'est le km qui rend l'échéance proche), sinon la
+date (qui est déjà la plus proche entre la date limite et la date estimée par le km), sinon les km restants. Échéance
+le jour même : « aujourd'hui ».
 
 ## 2. Architecture
 
@@ -62,13 +63,14 @@ premier, comme `DueAggregator`.
 
 ```swift
 struct CarIdentity {
-    struct Insurance { let insurer: String; let logoAsset: String?; let endDate: Date; let status: DueStatus }
+    struct Watched: Equatable { let label: String; let dueDate: Date?; let remainingKm: Int?; let status: DueStatus }
+    struct Insurance: Equatable { let insurer: String; let logoAsset: String?; let watched: Watched }
     struct UsualGarage { let garage: Garage; let invoiceCount: Int }
     let ageYears: Int?               // nil si 1re immat. dans le futur
     let estimatedKm: Int?
     let insurance: Insurance?
-    let technicalInspection: DueItem?
-    let nextMaintenance: DueItem?
+    let technicalInspection: Watched?
+    let nextMaintenance: Watched?
     let usualGarage: UsualGarage?
     let registrationDocument: StoredDocument?
 
@@ -82,6 +84,7 @@ Règles :
 - **Âge** : années pleines entre la 1re immatriculation et `now` (`calendar.dateComponents([.year])`).
 - **Assurance** : parmi les échéances de la voiture dont `insurer` n'est pas vide (après suppression des espaces),
   celle à la date d'échéance la plus proche ; statut calculé comme pour les autres échéances (`DueAggregator`).
+- **Km restants** d'un élément : `dueKm − km estimé` quand les deux sont connus.
 - **CT** : l'élément `.technicalInspection` de `DueAggregator.items(for:)`.
 - **Entretien le plus proche** : le premier élément `.rule` de `DueAggregator.items(for:)` selon `DueItem.byDate`.
 - **Garage habituel** : parmi les **factures** de la voiture reliées à une fiche garage (`garageRef`), le garage le
