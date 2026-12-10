@@ -4,3 +4,4 @@ DerivedData/
 SuiviAuto.xcodeproj/
 *.xcodeproj/xcuserdata/
 dist/
+.superpowers/
