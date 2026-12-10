@@ -27,6 +27,7 @@ struct InterventionListView: View {
         List(selection: $selection) {
             ForEach(filtered) { i in
                 InterventionRow(intervention: i).tag(i)
+                    .contextMenu { InterventionContextMenu(intervention: i) }
             }
         }
         .searchable(text: $search, prompt: "Titre, opérations, garage, notes…")

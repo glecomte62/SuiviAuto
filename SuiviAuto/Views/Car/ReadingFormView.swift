@@ -3,21 +3,39 @@ import SwiftUI
 
 struct ReadingFormView: View {
     let car: Car
+    /// Relevé à modifier ; nil pour un nouveau relevé.
+    var reading: OdometerReading? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var date = Date.now
-    @State private var mileageText = ""
+    @State private var date: Date
+    @State private var mileageText: String
     @State private var showWarning = false
     @State private var errorMessage: String?
 
     /// nil si vide ou invalide (négatif, lettres…) : Enregistrer reste désactivé.
     private var mileage: Int? { NumberInput.parseInt(mileageText) }
 
-    private var lastKnown: Int? { CarAnalytics.lastKnownMileage(for: car, onOrBefore: date) }
+    init(car: Car, reading: OdometerReading? = nil) {
+        self.car = car
+        self.reading = reading
+        _date = State(initialValue: reading?.date ?? .now)
+        _mileageText = State(initialValue: reading.map { String($0.mileage) } ?? "")
+    }
+
+    /// Plus grand km connu à la date choisie, sans compter le relevé en cours de modification.
+    private var lastKnown: Int? {
+        let day = Calendar.current.startOfDay(for: date)
+        return CarAnalytics.mileageHistory(for: car)
+            .filter { entry in
+                if let reading, entry.source == .reading(reading) { return false }
+                return Calendar.current.startOfDay(for: entry.date) <= day
+            }
+            .map(\.km).max()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Nouveau relevé km — \(car.name)").font(.title2.bold()).padding([.top, .horizontal])
+            Text("\(reading == nil ? "Nouveau relevé km" : "Modifier le relevé km") — \(car.name)").font(.title2.bold()).padding([.top, .horizontal])
             Form {
                 DatePicker("Date", selection: $date, displayedComponents: .date)
                 TextField("Kilométrage", text: $mileageText,
@@ -47,9 +65,16 @@ struct ReadingFormView: View {
 
     private func save() {
         let undo = ManualUndo()
-        let r = OdometerReading(date: date, mileage: mileage ?? 0)
-        undo.insert(r, in: context)
-        r.car = car
+        if let reading {
+            let (oldDate, oldMileage) = (reading.date, reading.mileage)
+            undo.onUndo { reading.date = oldDate; reading.mileage = oldMileage }
+            reading.date = date
+            reading.mileage = mileage ?? reading.mileage
+        } else {
+            let r = OdometerReading(date: date, mileage: mileage ?? 0)
+            undo.insert(r, in: context)
+            r.car = car
+        }
         do {
             try DeletionService.saveOrUndo(context, undo: undo)
             dismiss()

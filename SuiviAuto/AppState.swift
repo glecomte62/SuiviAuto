@@ -12,9 +12,17 @@ final class AppState {
     var localSheetCount = 0
     /// Fichiers ou dossiers à importer : la feuille d'import groupé est affichée tant que ce n'est pas nil.
     var importURLs: [URL]? = nil
+    /// Actions lancées par les menus contextuels (clic droit), présentées par `ContentView`.
+    var editingCar: Car?
+    var editingGarage: Garage?
+    var editingIntervention: Intervention?
+    var carToDelete: Car?
+    var garageToDelete: Garage?
+    var interventionToDelete: Intervention?
 
     var isPresentingSheet: Bool {
         showingNewCar || showingNewIntervention || showingNewReading || showingNewGarage || importURLs != nil
+            || editingCar != nil || editingGarage != nil || editingIntervention != nil
             || localSheetCount > 0
     }
 

@@ -4,6 +4,8 @@ SuiviAuto vous aide à suivre l'entretien de vos voitures sur Mac. Vous y rangez
 
 *Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet, **sauf le numéro VIN quand vous cliquez sur *Compléter via le VIN*** (service public gratuit de la NHTSA).
 
+> **Nouveautés 2.3 :** **clic droit** sur les voitures, garages et interventions ([§ 2](#le-clic-droit)) ; **Vérifier les rappels** du constructeur ; onglet Km avec l'**historique complet** des kilométrages, **cliquable**, et courbe interactive ([§ 7](#longlet-km)).
+>
 > **Nouveautés 2.2 :** fiche d'identité de la voiture dans le résumé (logos de la marque et de l'assureur, plaque, n° de châssis à copier, âge, assurance, CT, prochain entretien, garage habituel, carte grise).
 >
 > **Nouveautés 2.1 :** lecture de la carte grise, du PV de contrôle technique et de l'attestation d'assurance ; voitures belges (plaques, règles du CT par région) ; logos des marques et des assureurs ; documents du véhicule ; **import groupé** de documents ([§ 5](#importer-plusieurs-documents-dun-coup)) ; **détail des factures** ligne par ligne ([§ 4](#le-détail-de-la-facture)).
@@ -66,6 +68,17 @@ La fenêtre est divisée en **trois colonnes** :
 | **À gauche** (barre latérale) | **Tableau de bord** en haut, puis **Mes voitures**, puis **Garages**. Chaque voiture a sa photo (en entier, dans un carré arrondi) ou sa pastille de couleur. Une icône orange ⏰ ou rouge ⚠️ signale une échéance proche ou dépassée. Le bouton **+** ajoute une voiture ; le **+** de la section **Garages** ajoute un garage (voir [§ 11](#11-les-garages-et-leurs-contacts)). |
 | **Au milieu** | Le contenu de la voiture choisie, réparti en onglets : **Interventions · Carnet · Km · Règles · Échéances · Infos**. Pour le tableau de bord : la liste des prochaines échéances. Pour un garage : sa fiche. |
 | **À droite** (détail) | La fiche de l'intervention sélectionnée. Si aucune intervention n'est sélectionnée : le résumé de la voiture, avec sa **fiche d'identité** (voir [§ 12](#12-le-tableau-de-bord)). Pour le tableau de bord : les graphiques. Pour un garage : son historique. |
+
+### Le clic droit
+
+Un **clic droit** donne les actions les plus courantes, sans passer par les fiches :
+- **Sur une voiture** (barre latérale) : Modifier, Nouvelle intervention, Nouveau relevé km, aller directement à un onglet (Interventions, Carnet, Kilométrage, Échéances), **Vérifier les rappels**, Copier la plaque ou le VIN, Supprimer.
+- **Sur un garage** : Modifier, Copier le téléphone, l'e-mail ou l'adresse, Supprimer.
+- **Sur une intervention** (listes Interventions et Carnet, historique d'un garage) : Modifier, Transformer en facture (pour un devis), Copier le titre, le kilométrage ou le n° de facture, Supprimer.
+
+Les suppressions demandent toujours confirmation.
+
+**Vérifier les rappels** ouvre dans votre navigateur la page officielle des campagnes de rappel du constructeur : Renault, Dacia, Kia (France ou Belgique), Toyota, Volkswagen. Le VIN est **copié** : collez-le (**⌘V**) dans le champ de la page. Pour les autres marques, c'est le site public **RappelConso** qui s'ouvre : cherchez-y la marque et le modèle. SuiviAuto n'envoie rien lui-même : c'est vous qui validez sur la page.
 
 ### Les couleurs des badges
 
@@ -193,6 +206,8 @@ Sélectionnez l'intervention : sa fiche s'affiche à droite. Dans la barre d'out
 - **Modifier** rouvre le formulaire.
 - **Supprimer** efface l'intervention **et ses documents**, après confirmation.
 
+Plus rapide : clic droit sur l'intervention dans la liste (voir [§ 2](#2-découvrir-la-fenêtre)).
+
 ---
 
 ## 5. Factures et devis (documents)
@@ -281,8 +296,15 @@ SuiviAuto **estime** le kilométrage actuel de chaque voiture, ce qui permet de 
 
 - **Kilométrage estimé aujourd'hui** : le dernier km connu, prolongé selon votre rythme habituel.
 - **Moyenne** : vos km par an.
-- Une **courbe** d'évolution (dès 2 relevés).
-- La liste des **Relevés manuels**, avec l'icône 🗑 pour en supprimer un.
+- Une **courbe** d'évolution (dès 2 kilométrages). Les points sont colorés selon leur origine : relevé, facture ou achat. **Survolez** la courbe pour voir le kilométrage, la date et l'origine du point le plus proche ; **cliquez** pour l'ouvrir.
+- L'**Historique des kilométrages** : tous les km connus (relevés, factures, achat), du plus récent au plus ancien, avec les km parcourus depuis le point précédent. Une baisse s'affiche en orange : c'est sans doute une erreur de saisie.
+
+**Chaque ligne est cliquable** :
+- un **relevé** s'ouvre pour être corrigé (date ou km) ;
+- une **facture** s'ouvre dans l'onglet Interventions ;
+- l'**achat** ouvre la fiche de la voiture.
+
+Clic droit sur une ligne : Copier le kilométrage, ou **Supprimer le relevé** (avec confirmation).
 
 > **Comment est calculée la moyenne ?** Sur les 12 derniers mois s'il y a au moins deux relevés sur cette période, sinon sur tout l'historique.
 

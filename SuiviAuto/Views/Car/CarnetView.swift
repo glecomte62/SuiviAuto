@@ -18,6 +18,7 @@ struct CarnetView: View {
             List(selection: $selection) {
                 ForEach(entries) { i in
                     CarnetRow(intervention: i, tint: tint).tag(i)
+                        .contextMenu { InterventionContextMenu(intervention: i) }
                 }
             }
             .overlay {

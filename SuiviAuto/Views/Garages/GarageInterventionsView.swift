@@ -3,6 +3,7 @@ import SwiftUI
 /// Colonne de droite d'un garage : historique toutes voitures confondues et total facturé.
 struct GarageInterventionsView: View {
     let garage: Garage
+    @Environment(AppState.self) private var appState
 
     var body: some View {
         let items = GarageService.interventions(of: garage)
@@ -40,6 +41,9 @@ struct GarageInterventionsView: View {
                                     StatusPill(text: i.status.label, color: i.status == .devis ? .purple : .blue)
                                 }
                             }
+                            .contentShape(Rectangle())
+                            .onTapGesture(count: 2) { appState.editingIntervention = i }
+                            .contextMenu { InterventionContextMenu(intervention: i) }
                             Divider()
                         }
                     }

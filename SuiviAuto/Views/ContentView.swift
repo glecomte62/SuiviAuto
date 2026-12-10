@@ -25,7 +25,7 @@ struct ContentView: View {
     var body: some View {
         @Bindable var appState = appState
         NavigationSplitView {
-            SidebarView(cars: cars, garages: GarageService.sorted(garages), selection: $selection)
+            SidebarView(cars: cars, garages: GarageService.sorted(garages), selection: $selection, carTab: $carTab)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230)
         } content: {
             Group {
@@ -72,7 +72,9 @@ struct ContentView: View {
         }
         .onChange(of: selection) { selectedIntervention = nil }
         // Une sélection d'un onglet peut être absente de l'autre (ex. un devis n'est pas dans le carnet).
-        .onChange(of: carTab) { selectedIntervention = nil }
+        // L'onglet Interventions contient toutes les interventions : la sélection y est gardée
+        // (ouverture d'une facture depuis l'historique km).
+        .onChange(of: carTab) { _, tab in if tab != .interventions { selectedIntervention = nil } }
         .onChange(of: appState.showingNewIntervention) { _, shown in
             if shown && selectedCar == nil {
                 appState.showingNewIntervention = false
@@ -99,6 +101,7 @@ struct ContentView: View {
                                     set: { appState.showingNewReading = $0 })) {
             if let car = selectedCar { ReadingFormView(car: car) }
         }
+        .modifier(ContextMenuActions(deleteCar: delete, deleteGarage: delete, deleteIntervention: delete))
         .sheet(isPresented: Binding(get: { appState.importURLs != nil },
                                     set: { if !$0 { appState.importURLs = nil } })) {
             if let urls = appState.importURLs {

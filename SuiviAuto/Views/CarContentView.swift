@@ -34,7 +34,11 @@ struct CarContentView: View {
             // Recherche et filtres propres à chaque voiture : remis à zéro au changement de voiture.
             case .interventions: InterventionListView(car: car, selection: $selectedIntervention).id(car.persistentModelID)
             case .carnet: CarnetView(car: car, selection: $selectedIntervention).id(car.persistentModelID)
-            case .kilometrage: MileageView(car: car)
+            case .kilometrage:
+                MileageView(car: car) { i in
+                    tab = .interventions
+                    selectedIntervention = i
+                }
             case .regles: RulesView(car: car)
             case .echeances: DeadlinesView(car: car)
             case .infos: CarInfoView(car: car, onDelete: onDeleteCar)

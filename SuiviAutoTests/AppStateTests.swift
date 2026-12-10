@@ -23,4 +23,15 @@ final class AppStateTests: XCTestCase {
         state.importURLs = nil
         XCTAssertFalse(state.isPresentingSheet)
     }
+
+    func testContextMenuEditSheetsCountAsPresenting() throws {
+        let ctx = try T.makeContext()
+        let car = Car(name: "Clio", firstRegistrationDate: .now)
+        ctx.insert(car)
+        let state = AppState()
+        state.editingCar = car
+        XCTAssertTrue(state.isPresentingSheet)
+        state.editingCar = nil
+        XCTAssertFalse(state.isPresentingSheet)
+    }
 }

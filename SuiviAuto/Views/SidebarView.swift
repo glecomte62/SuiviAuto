@@ -10,6 +10,7 @@ struct SidebarView: View {
     let cars: [Car]
     let garages: [Garage]
     @Binding var selection: SidebarItem?
+    @Binding var carTab: CarTab
     @Environment(AppState.self) private var appState
 
     var body: some View {
@@ -19,11 +20,18 @@ struct SidebarView: View {
             Section("Mes voitures") {
                 ForEach(cars) { car in
                     CarRow(car: car).tag(SidebarItem.car(car))
+                        .contextMenu {
+                            CarContextMenu(car: car) { tab in
+                                selection = .car(car)
+                                if let tab { carTab = tab }
+                            }
+                        }
                 }
             }
             Section {
                 ForEach(garages) { garage in
                     GarageRow(garage: garage).tag(SidebarItem.garage(garage))
+                        .contextMenu { GarageContextMenu(garage: garage) }
                 }
             } header: {
                 HStack {
