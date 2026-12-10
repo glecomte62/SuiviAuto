@@ -2,7 +2,9 @@
 
 SuiviAuto vous aide à suivre l'entretien de vos voitures sur Mac. Vous y rangez les factures et les devis, l'app calcule le prochain contrôle technique, estime le kilométrage et vous rappelle les vidanges, la courroie ou l'assurance avant qu'il soit trop tard.
 
-*Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet.
+*Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet, **sauf le numéro VIN quand vous cliquez sur *Compléter via le VIN*** (service public gratuit de la NHTSA).
+
+> **Nouveautés 2.1 :** lecture de la carte grise, du PV de contrôle technique et de l'attestation d'assurance ; voitures belges (plaques, règles du CT par région) ; logos des marques et des assureurs ; documents du véhicule ; **import groupé** de documents ([§ 5](#importer-plusieurs-documents-dun-coup)) ; **détail des factures** ligne par ligne ([§ 4](#le-détail-de-la-facture)).
 
 ---
 
@@ -84,12 +86,29 @@ Cliquez sur **+** dans la barre latérale ou utilisez **⇧⌘N** (menu Fichier 
 | **Photo** | **Choisir une photo…** ou glissez une image sur le cadre. La photo est affichée **en entier**, sans rognage, et réduite automatiquement. **Retirer la photo** l'enlève. |
 | **Couleur** | Couleur d'accent de la voiture dans toute l'app (pastille, graphiques). |
 | **Nom** *(obligatoire)* | Comme vous l'appelez : « Clio de Marie », « Le Kangoo »… |
-| **Marque, Modèle, Immatriculation, N° VIN** | Facultatifs, pour mémoire. L'immatriculation et le VIN sont mis en majuscules. |
+| **Pays d'immatriculation** | **France** ou **Belgique**. Pour la Belgique, choisissez aussi la **Région** (Bruxelles, Wallonie, Flandre) : elle fixe le rythme du contrôle technique (voir [§ 9](#9-le-contrôle-technique)). |
+| **Marque, Modèle, Immatriculation, N° VIN** | Facultatifs. L'immatriculation et le VIN sont mis en majuscules. Le logo de la marque s'affiche quand elle est reconnue (VW, Mercedes… sont acceptés tels quels). Une plaque au format inhabituel pour le pays est enregistrée telle quelle, avec un simple avertissement. |
 | **1re immatriculation** *(obligatoire)* | Indispensable : elle sert à calculer le premier contrôle technique. Vous la trouvez sur la carte grise (case B). |
 | **Carburant** | Pour mémoire. |
 | **Achetée d'occasion** | À cocher si vous n'êtes pas le premier propriétaire. Indiquez la **Date d'achat** et le **Km à l'achat** (obligatoire dans ce cas). Les règles d'entretien jamais faites partiront alors de cet achat (voir [§ 8](#8-les-règles-dentretien)). |
 
 Cliquez sur **Enregistrer**. La voiture apparaît dans la barre latérale.
+
+### Lire la carte grise
+
+Dans la section **Carte grise**, **Lire la carte grise…** lit un PDF ou une photo de la carte grise (certificat d'immatriculation, français ou belge) et affiche les **Valeurs détectées** : immatriculation (A), 1re immatriculation (B), marque (D.1), modèle (D.3), VIN (E) et carburant (P.3).
+
+- **Appliquer** ne remplit que les champs **vides**, sauf si vous cochez **Remplacer aussi les champs déjà remplis**.
+- **Garder la carte grise dans la fiche** la range dans les **Documents du véhicule** (voir ci-dessous).
+- Un avertissement orange s'affiche si le document concerne une autre plaque ou un autre VIN que la voiture.
+
+### Compléter via le VIN
+
+Le bouton **Compléter via le VIN** interroge un service public gratuit (NHTSA, américain) en n'envoyant **que** le numéro VIN. C'est le seul cas où SuiviAuto utilise Internet, et seulement quand vous cliquez. Pour les voitures européennes, les résultats sont souvent partiels.
+
+### Documents du véhicule
+
+L'onglet **Infos** contient une carte **Documents du véhicule** : carte grise, certificat de conformité… Glissez-y un fichier ou cliquez sur **Ajouter…**. Ces documents sont inclus dans les sauvegardes et supprimés avec la voiture.
 
 > **Bon à savoir :** chaque nouvelle voiture reçoit trois **règles d'entretien** par défaut : vidange tous les 15 000 km ou 12 mois, courroie de distribution tous les 120 000 km ou 6 ans, liquide de frein tous les 2 ans. Vous pouvez les modifier ou les supprimer dans l'onglet **Règles**.
 
@@ -120,6 +139,7 @@ Sélectionnez la voiture, puis **⌘N** (ou le bouton **+** de l'onglet **Interv
 | **Montant (€)** | Ex. `189,90`. Virgule ou point acceptés. |
 | **Opérations** | Cochez ce qui a été fait : Vidange, Courroie de distribution / accessoires, Liquide de frein, Plaquettes / Disques, Filtres, Pneumatiques, Contrôle technique. **Autre opération** accepte une saisie libre (ex. « Essuie-glaces »). Elles alimentent le [carnet](#6-le-carnet-dentretien) et ses filtres. |
 | **Résultat du CT** | Apparaît seulement pour un contrôle technique : Favorable, Défavorable (contre-visite) ou Défaillance critique. |
+| **Date limite de validité indiquée** | Contrôle technique seulement, facultatif : la date imprimée sur le PV ou le certificat de visite. Si elle est remplie, elle **prime** sur le calcul (voir [§ 9](#9-le-contrôle-technique)). |
 | **Règle d'entretien** | Relie l'intervention à une règle (vidange, courroie…) pour que la prochaine échéance se recalcule. Quand vous cochez une opération qui correspond à une règle (vidange, courroie, liquide de frein) et qu'aucune règle n'est choisie, la règle est **proposée automatiquement** : vous pouvez la changer. **Pensez-y pour chaque entretien périodique !** |
 | **Solde l'échéance** | Menu des échéances de la voiture (voir [§ 10](#10-les-échéances-assurance-pneus-courroie)) : à l'enregistrement, l'échéance choisie est validée et ses documents rejoignent l'intervention. Désactivé pour un **devis** (l'app vous invite à passer le statut à « Facture »). Déjà rempli quand vous venez de « Fait ✓… ». |
 | **Pièces jointes (devis, factures)** | Voir ci-dessous. |
@@ -133,7 +153,9 @@ Le formulaire contient une section **Pièces jointes (devis, factures)** : gliss
 
 ### La lecture automatique
 
-Quand vous ajoutez le **premier** document, SuiviAuto le lit pour vous éviter de tout retaper. Un encadré **Valeurs détectées** affiche ce qui a été reconnu : la **date**, le **montant TTC**, le **kilométrage** et les **opérations**.
+Quand vous ajoutez le **premier** document, SuiviAuto le lit pour vous éviter de tout retaper. Un encadré **Valeurs détectées** affiche ce qui a été reconnu : la **date**, le **montant TTC**, le **kilométrage**, les **opérations**, le **garage** (en-tête de la facture), les **numéros** de facture et d'OR, et les **lignes** de la facture.
+
+Pour un **PV de contrôle technique** (français ou belge), la lecture trouve aussi le **résultat**, la **date limite de validité** et le **centre** : si le centre correspond à un de vos garages, il est choisi ; sinon l'app propose **Créer le garage**.
 
 - **Appliquer** remplit les champs concernés du formulaire (seulement ceux qui ont été détectés) ;
 - **Ignorer** ferme l'encadré sans rien changer. Rien n'est jamais rempli sans votre accord.
@@ -141,6 +163,14 @@ Quand vous ajoutez le **premier** document, SuiviAuto le lit pour vous éviter d
 - Si un fichier est illisible, l'app affiche « Ce document ne peut pas être lu. » : saisissez alors les valeurs à la main.
 
 La lecture se fait **sur votre Mac, sans Internet** : le texte d'un PDF est lu directement, une photo ou un PDF scanné passe par la reconnaissance de texte d'Apple. **Vérifiez toujours les valeurs** avant d'enregistrer : c'est une aide, elle peut se tromper (une date de livraison au lieu de la date de facture, un montant HT, un km mal lu…).
+
+### Le détail de la facture
+
+La section **Détail de la facture** du formulaire liste les lignes : **Libellé**, **Référence**, **Catégorie** (pièce, main-d'œuvre, taxe), quantité, montant et **Remise**. Elle est remplie par la lecture automatique ; **Ajouter une ligne** permet de compléter à la main. Les champs **Montant HT**, **N° facture** et **N° OR** complètent le montant TTC.
+
+Les opérations et le titre sont **déduits** des lignes (vidange, batterie, climatisation, embrayage…), et le type d'intervention aussi : vérifiez-les avant d'enregistrer.
+
+Dans la fiche de l'intervention, la carte **Détail de la facture** reprend les lignes avec le **Total HT** et le **Total TTC**. Le résumé de la voiture affiche une carte **Pièces et main-d'œuvre (HT)** : la répartition de vos dépenses sur l'année (les factures sans détail n'y sont pas comptées).
 
 ### Devis ou facture ?
 
@@ -180,6 +210,20 @@ Dans la fiche de l'intervention, carte **Factures et devis** :
 Le fichier est **copié** dans SuiviAuto : vous pouvez supprimer ou déplacer l'original sans rien perdre.
 
 > **Astuce :** pour une facture papier, photographiez-la avec votre iPhone, puis envoyez la photo sur le Mac (AirDrop) et glissez-la dans la fiche.
+
+### Importer plusieurs documents d'un coup
+
+Menu **Fichier > Importer des documents…** (**⇧⌘I**), ou le bouton **Importer des documents** de la barre d'outils : choisissez des fichiers ou un dossier entier (jusqu'à 200 fichiers). SuiviAuto lit chaque document et le **classe** tout seul :
+
+| Type reconnu | Ce qui est créé |
+|---|---|
+| **Facture / devis** | Une intervention, avec date, montant, km, garage et détail. |
+| **PV de contrôle technique** | Une intervention de type Contrôle technique, avec résultat et date de validité. |
+| **Attestation d'assurance** | Une échéance annuelle avec l'assureur (voir [§ 10](#10-les-échéances-assurance-pneus-courroie)). |
+| **Carte grise** | Un document du véhicule. |
+| **Autre document** | À vous de choisir le type. |
+
+Un tableau récapitule chaque fichier : **Voiture**, **Type**, **Date**, **Montant**, **Garage** et les **Alertes** (« Assureur non lu », « Résultat à choisir »…). Corrigez ce qui doit l'être, décochez les lignes à ignorer (**Tout cocher** / **Tout décocher**), puis **Importer**. Tout est créé d'un seul coup : en cas d'erreur, rien n'est importé. Un fichier **Déjà importé** est signalé et décoché.
 
 ### Consulter un document
 
@@ -270,7 +314,7 @@ La date affichée est une **estimation** : SuiviAuto calcule quand vous atteindr
 
 ## 9. Le contrôle technique
 
-SuiviAuto calcule automatiquement la date du prochain contrôle technique selon les règles françaises :
+SuiviAuto calcule automatiquement la date du prochain contrôle technique selon le pays de la voiture. **En France :**
 
 | Situation | Prochain CT |
 |---|---|
@@ -285,6 +329,17 @@ SuiviAuto calcule automatiquement la date du prochain contrôle technique selon 
 
 > Le CT est toujours calculé depuis la **1re immatriculation**, même pour une voiture d'occasion : c'est la règle légale.
 
+**En Belgique**, le rythme dépend de la **Région** choisie dans la fiche de la voiture :
+
+| | Premier CT | Après un CT favorable | Contre-visite |
+|---|---|---|---|
+| **France** | 4 ans | 2 ans | 2 mois |
+| **Bruxelles** | 4 ans | 1 an | 15 jours |
+| **Wallonie** | 4 ans | 1 an | 15 jours |
+| **Flandre** | 4 ans | 2 ans (CT passé depuis le 01/09/2026), 1 an avant | 2 mois depuis le 01/09/2026, 15 jours avant |
+
+> **La date imprimée sur votre certificat prime toujours.** Lisez le PV (ou saisissez la **Date limite de validité indiquée**) : par exemple, la prolongation wallonne pour les voitures récentes et peu kilométrées n'est connue que par cette date.
+
 ---
 
 ## 10. Les échéances (assurance, pneus, courroie…)
@@ -296,12 +351,15 @@ Onglet **Échéances** > **Nouvelle échéance** :
 | Champ | Utilité |
 |---|---|
 | **Libellé** | Ex. « Assurance ». |
+| **Assureur** | Facultatif. Des suggestions s'affichent pendant la saisie (assureurs français et belges) et le logo apparaît quand l'assureur est reconnu. |
 | **Type d'échéance** | **À une date** ou **À un kilométrage**. |
 | **Date** + **Se répète chaque année** | Mode date. À cocher pour l'assurance, les pneus hiver… |
 | **Kilométrage cible** *(obligatoire)* | Mode kilométrage, ex. `90 000`. L'app rappelle le kilométrage estimé aujourd'hui. |
 | **Puis tous les … km** *(facultatif)* | Mode kilométrage : après « Fait », l'échéance est reprogrammée tous les N km. |
 | **Notes** | Ex. n° de contrat. |
 | **Pièces jointes** | Un devis, par exemple : glissez-le ou **Ajouter…** (comme pour une intervention). |
+
+**Lire l'attestation d'assurance…** lit un PDF ou une photo de l'attestation (française ou belge) : assureur, période de validité, n° de contrat. **Appliquer** remplit le libellé, la date de fin, **Se répète chaque année** et l'assureur ; un avertissement s'affiche si la plaque ou le VIN ne sont pas ceux de la voiture.
 
 Dans la liste, une échéance au kilométrage affiche la cible, la **date estimée** (≈) et **reste N km** ou **dépassé de N km**. Comme pour les règles, la date estimée dépend de vos relevés (voir [§ 7](#7-le-kilométrage)) ; sans estimation possible, seul le kilométrage est affiché.
 
@@ -464,6 +522,7 @@ Menu **Fichier > Exporter l'historique en CSV…** : tout l'historique de toutes
 | **⌘N** | Nouvelle intervention (voiture sélectionnée) |
 | **⌘K** | Nouveau relevé kilométrique (voiture sélectionnée) |
 | **⌥⌘N** | Nouveau garage |
+| **⇧⌘I** | Importer des documents |
 | **Espace** | Coup d'œil sur le document sélectionné |
 | **Double-clic** | Ouvrir un document · modifier une règle, une échéance ou un contact |
 | **Entrée** | Enregistrer un formulaire |
@@ -503,13 +562,19 @@ Voir [Première ouverture](#première-ouverture).
 Le message indique où se trouve la base et, s'il en existe une, la copie de vos données précédentes. Signalez le problème (voir ci-dessous) en joignant ce message : ne supprimez rien.
 
 **Mes anciens noms de garage ont-ils été conservés ? Il y a un garage en double.**
-Au premier lancement de la 1.1, les noms déjà saisis ont été convertis en fiches, et les variantes de casse, d'espaces et d'accents (« Garage Martin », « garage  martin », « Garage Martín ») regroupées en une seule fiche. Si deux garages vous semblent identiques malgré tout, ouvrez l'intervention concernée, choisissez le bon garage dans le menu **Garage** et supprimez la fiche en trop. Un nom qui n'a pas pu être converti apparaît dans le menu sous la forme `<nom> (texte)` : choisissezsez simplement un garage de la liste pour le remplacer.
+Au premier lancement de la 1.1, les noms déjà saisis ont été convertis en fiches, et les variantes de casse, d'espaces et d'accents (« Garage Martin », « garage  martin », « Garage Martín ») regroupées en une seule fiche. Si deux garages vous semblent identiques malgré tout, ouvrez l'intervention concernée, choisissez le bon garage dans le menu **Garage** et supprimez la fiche en trop. Un nom qui n'a pas pu être converti apparaît dans le menu sous la forme `<nom> (texte)` : choisissez simplement un garage de la liste pour le remplacer.
 
 **L'icône dans le Dock (ou dans Applications) est l'ancienne.**
 macOS garde parfois l'ancienne icône en mémoire. Ouvrez le **Terminal** et tapez `killall Dock` (le Dock redémarre tout seul), ou redémarrez le Mac.
 
 **La lecture automatique d'un document se trompe ou ne trouve rien.**
 C'est une aide, pas une garantie : une photo floue, une facture manuscrite ou une mise en page inhabituelle peuvent la tromper. Corrigez simplement les champs du formulaire (ou cliquez sur **Ignorer** et saisissez tout vous-même). Vérifiez toujours la date, le montant et le kilométrage avant d'enregistrer.
+
+**Pourquoi le VIN ne donne-t-il presque rien ?**
+Le service interrogé est une base américaine : pour les voitures européennes, elle ne connaît souvent que la marque et l'année. Remplissez le reste à la main, ou lisez la carte grise.
+
+**Le logo de ma marque ou de mon assureur n'apparaît pas.**
+SuiviAuto connaît une liste de marques et d'assureurs courants. Écrivez le nom tel qu'on le dit (VW, Mercedes, AG… sont reconnus) ; si le logo manque toujours, proposez-le sur la [page de suivi](#17-signaler-un-problème-proposer-une-idée).
 
 **Désinstaller SuiviAuto.**
 Mettez l'app à la corbeille depuis Applications. Pour effacer aussi vos données (définitivement !), supprimez le dossier `~/Library/Application Support/SuiviAuto/`. Pour y accéder : dans le Finder, menu **Aller > Aller au dossier…** (⇧⌘G) et collez ce chemin.

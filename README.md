@@ -6,6 +6,8 @@ Créé par **Guillaume LECOMTE**.
 
 Suivi d'entretien de voitures pour macOS : interventions, factures et devis, contrôle technique, kilométrage, rappels.
 
+**Nouveautés 2.1 :** lecture de la carte grise, du PV de contrôle technique et de l'attestation d'assurance ; voitures belges (plaques, CT par région) ; logos des marques et des assureurs ; documents du véhicule ; import groupé de documents (⇧⌘I) ; détail des factures ligne par ligne (HT, TVA, pièces et main-d'œuvre).
+
 **Nouveautés 2.0 :** photo de voiture en entier, opérations détaillées, onglet Carnet (filtres, export PDF/CSV), échéances au kilométrage avec devis joints, lecture automatique des factures (sur le Mac, hors ligne).
 
 ## Commandes
@@ -30,7 +32,7 @@ Prérequis : Xcode 27+, `brew install xcodegen`.
 
 ## Raccourcis
 
-⇧⌘N nouvelle voiture · ⌘N nouvelle intervention · ⌘K relevé km · ⌥⌘N nouveau garage · Espace : Coup d'œil sur un document
+⇧⌘N nouvelle voiture · ⌘N nouvelle intervention · ⌘K relevé km · ⌥⌘N nouveau garage · ⇧⌘I importer des documents · Espace : Coup d'œil sur un document
 
 ## Logos
 
