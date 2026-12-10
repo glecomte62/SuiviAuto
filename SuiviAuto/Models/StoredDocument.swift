@@ -9,6 +9,9 @@ final class StoredDocument {
     var kindRaw: String = "pdf"
     var intervention: Intervention?
     var deadline: Deadline?
+    var car: Car?
+    /// Libellé facultatif (ex. « Carte grise ») pour les documents du véhicule.
+    var label: String = ""
 
     init(fileName: String, originalName: String, kind: DocumentKind, addedAt: Date = .now) {
         self.fileName = fileName

@@ -95,9 +95,10 @@ final class PendingAttachmentsTests: XCTestCase {
         pending.add(urls: [try makeFile("a.pdf"), try makeFile("b.png")])
         let before = pending.documents.map { [$0.fileName, $0.originalName, $0.kindRaw] }
 
-        let attached = pending.attach(to: deadline, in: context)
+        let undo = ManualUndo()
+        let attached = pending.attach(to: deadline, in: context, undo: undo)
         XCTAssertTrue(pending.isEmpty)
-        context.rollback()        // échec de l'enregistrement
+        undo.run(in: context)     // échec de l'enregistrement
         pending.restore(attached)
 
         XCTAssertEqual(pending.documents.map { [$0.fileName, $0.originalName, $0.kindRaw] }, before)
@@ -117,8 +118,9 @@ final class PendingAttachmentsTests: XCTestCase {
         context.insert(deadline)
         let pending = PendingAttachments(store: store)
         pending.add(urls: [try makeFile("a.pdf")])
-        let attached = pending.attach(to: deadline, in: context)
-        context.rollback()
+        let undo = ManualUndo()
+        let attached = pending.attach(to: deadline, in: context, undo: undo)
+        undo.run(in: context)
         pending.restore(attached)
         let doc = try XCTUnwrap(pending.documents.first)
         pending.discard()
@@ -131,6 +133,19 @@ final class PendingAttachmentsTests: XCTestCase {
         let doc = try XCTUnwrap(pending?.documents.first)
         pending = nil
         XCTAssertFalse(store.fileExists(for: doc))
+    }
+
+    func testAttachToCarWithLabelAndRestore() throws {
+        let ctx = try T.makeContext()
+        let car = Car(name: "Clio", firstRegistrationDate: T.date("2020-01-01"))
+        ctx.insert(car)
+        let pending = PendingAttachments(store: store)
+        pending.add(urls: [try makeFile("cg.pdf")])
+        let snapshot = pending.attach(to: car, label: "Carte grise", in: ctx)
+        XCTAssertEqual(car.documents.map(\.label), ["Carte grise"])
+        XCTAssertEqual(snapshot.map(\.label), ["Carte grise"])
+        pending.restore(snapshot)
+        XCTAssertEqual(pending.documents.map(\.label), ["Carte grise"])
     }
 }
 

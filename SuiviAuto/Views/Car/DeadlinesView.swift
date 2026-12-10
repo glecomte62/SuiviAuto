@@ -37,6 +37,7 @@ struct DeadlinesView: View {
                         .frame(width: 28, height: 28)
                         .background(Circle().fill(row.due.status.color.gradient)
                             .shadow(color: row.due.status.color.opacity(0.4), radius: 2, y: 1))
+                    if let asset = InsurerCatalog.logoName(for: d.insurer) { LogoImage(asset: asset, size: 24) }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             Text(d.label).fontWeight(.semibold)

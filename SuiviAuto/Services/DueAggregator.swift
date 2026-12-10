@@ -16,6 +16,8 @@ struct DueItem: Identifiable, Equatable {
     let dueKm: Int?
     let status: DueStatus
     let source: Source
+    /// Logo affiché à côté de l'élément (assureur d'une échéance).
+    var logoAsset: String? = nil
 
     /// Tri : date croissante, sans date en dernier. À date égale : statut le plus grave d'abord,
     /// puis nom de voiture, libellé, identifiant. Sans date : par identifiant.
@@ -38,10 +40,12 @@ enum DueAggregator {
     static func ctDue(for car: Car, calendar: Calendar = .current) -> CTDue {
         let records = car.interventions.compactMap { i -> CTRecord? in
             guard i.status == .facture, i.kind == .controleTechnique, let result = i.ctResult else { return nil }
-            return CTRecord(date: i.date, result: result)
+            return CTRecord(date: i.date, result: result, validUntil: i.ctValidUntil)
         }
         return TechnicalInspectionCalculator.nextDue(firstRegistration: car.firstRegistrationDate,
-                                                     records: records, calendar: calendar)
+                                                     records: records,
+                                                     rule: .for(country: car.country, region: car.beRegion),
+                                                     calendar: calendar)
     }
 
     static func ruleDue(_ rule: MaintenanceRule, car: Car, estimator: MileageEstimator,
@@ -84,7 +88,8 @@ enum DueAggregator {
                                             estimator: estimator, now: now, calendar: calendar)
             result.append(DueItem(id: "deadline-\(deadline.uuid.uuidString)", carName: car.name, carColorHex: car.colorHex,
                                   label: deadline.label, detail: deadline.notes.isEmpty ? nil : deadline.notes,
-                                  dueDate: due.dueDate, dueKm: due.dueKm, status: due.status, source: .deadline))
+                                  dueDate: due.dueDate, dueKm: due.dueKm, status: due.status, source: .deadline,
+                                  logoAsset: InsurerCatalog.logoName(for: deadline.insurer)))
         }
 
         return result.sorted(by: DueItem.byDate)

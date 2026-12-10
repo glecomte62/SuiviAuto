@@ -79,12 +79,13 @@ struct GarageFormView: View {
     }
 
     private func save() {
+        let undo = ManualUndo()
         let target: Garage
         if let garage {
             target = garage
         } else {
             target = Garage(name: cleanedName)
-            context.insert(target)
+            undo.insert(target, in: context)
         }
         let trim = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
         target.name = cleanedName
@@ -97,7 +98,7 @@ struct GarageFormView: View {
         target.rating = rating
         target.review = trim(review)
         do {
-            try DeletionService.saveOrRollback(context)
+            try DeletionService.saveOrUndo(context, undo: undo)
             if garage == nil { onCreated?(target) }
             dismiss()
         } catch {

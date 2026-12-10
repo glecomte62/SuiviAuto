@@ -39,8 +39,11 @@ enum DeadlineService {
     /// Transfère les documents de l'échéance vers l'intervention puis applique la validation. Une seule sauvegarde.
     /// Le kilométrage de l'intervention n'est retenu que s'il est renseigné (0 = inconnu).
     static func complete(_ deadline: Deadline, with intervention: Intervention, in context: ModelContext,
-                         calendar: Calendar = .current) throws {
+                         calendar: Calendar = .current, undo: ManualUndo? = nil,
+                         save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         guard deadline.car === intervention.car else { throw CompletionError.differentCar }
+        let undo = undo ?? ManualUndo()
+        undo.remember(deadline)
         for doc in deadline.documents {
             doc.deadline = nil
             doc.intervention = intervention
@@ -50,8 +53,8 @@ enum DeadlineService {
         deadline.documents = []
         let mileage = intervention.mileage > 0 ? intervention.mileage : nil
         if deadline.complete(on: intervention.date, mileage: mileage, calendar: calendar) == .remove {
-            context.delete(deadline)
+            undo.delete(deadline, in: context)
         }
-        try DeletionService.saveOrRollback(context)
+        try DeletionService.saveOrUndo(context, undo: undo, save: save)
     }
 }

@@ -24,6 +24,7 @@ struct InterventionDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 infoCard
+                if hasInvoiceDetail { invoiceCard }
                 documentsCard
             }
             .padding(20)
@@ -117,6 +118,92 @@ struct InterventionDetailView: View {
         }
     }
 
+    // MARK: - Détail de la facture
+
+    /// Section affichée seulement s'il y a des lignes, des montants HT / TVA ou des numéros.
+    private var hasInvoiceDetail: Bool {
+        let i = intervention
+        return !i.invoiceLines.isEmpty || i.amountHTCents != nil || i.vatCents != nil
+            || !i.invoiceNumber.isEmpty || !i.repairOrderNumber.isEmpty
+    }
+
+    private var invoiceCard: some View {
+        let lines = intervention.sortedInvoiceLines
+        let totals = intervention.lineTotals
+        let warning = InvoiceLineParser.warning(lines: lines.map { InvoiceLineDraft($0).parsed },
+                                                amountHTCents: intervention.amountHTCents)
+        return Card(tint: tint) {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Détail de la facture", systemImage: "list.bullet.rectangle.portrait").font(.headline)
+                if !intervention.invoiceNumber.isEmpty || !intervention.repairOrderNumber.isEmpty {
+                    HStack(spacing: 24) {
+                        if !intervention.invoiceNumber.isEmpty { numberLabel("N° facture", intervention.invoiceNumber) }
+                        if !intervention.repairOrderNumber.isEmpty { numberLabel("N° OR", intervention.repairOrderNumber) }
+                    }
+                }
+                if !lines.isEmpty {
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                        GridRow {
+                            ForEach(["Référence", "Libellé", "Catégorie"], id: \.self) { Text($0) }
+                            ForEach(["Qté", "PU", "Remise", "Montant HT"], id: \.self) {
+                                Text($0).gridColumnAlignment(.trailing)
+                            }
+                        }
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Divider()
+                        ForEach(lines) { line in
+                            GridRow {
+                                Text(line.reference).foregroundStyle(.secondary).monospaced()
+                                Text(line.label).textSelection(.enabled)
+                                Text(line.category.label).foregroundStyle(.secondary)
+                                Text(line.quantity.map(InvoiceLineDraft.decimalString) ?? "")
+                                Text(line.unitPriceCents.map { Money.format(cents: $0) } ?? "")
+                                Text(line.discountPercent.map { InvoiceLineDraft.decimalString($0) + " %" } ?? "")
+                                Text(line.amountCents.map { Money.format(cents: $0) } ?? "—")
+                            }
+                            .monospacedDigit()
+                        }
+                        Divider()
+                        ForEach(InvoiceLineCategory.allCases.filter { totals[$0] != nil }) { c in
+                            totalRow(c.totalLabel, totals[c] ?? 0, span: 6)
+                        }
+                    }
+                }
+                if intervention.amountHTCents != nil || intervention.vatCents != nil || intervention.amountCents != nil {
+                    Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
+                        if let ht = intervention.amountHTCents { totalRow("Total HT", ht) }
+                        if let vat = intervention.vatCents { totalRow("TVA", vat) }
+                        if let ttc = intervention.amountCents { totalRow("Total TTC", ttc, bold: true) }
+                    }
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                if let warning {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+
+    private func numberLabel(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label).foregroundStyle(.secondary)
+            Text(value).monospaced().textSelection(.enabled)
+        }
+    }
+
+    /// Ligne de total : libellé aligné à droite sur `span` colonnes, puis le montant.
+    private func totalRow(_ label: String, _ cents: Int, span: Int = 1, bold: Bool = false) -> some View {
+        GridRow {
+            Text(label)
+                .foregroundStyle(bold ? .primary : .secondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .gridCellColumns(span)
+            Text(Money.format(cents: cents)).monospacedDigit().fontWeight(bold ? .bold : .regular)
+        }
+    }
+
     private var documentsCard: some View {
         Card(tint: .blue) {
             VStack(alignment: .leading, spacing: 12) {
@@ -189,12 +276,13 @@ struct InterventionDetailView: View {
     private func importFiles(_ urls: [URL]) -> Bool {
         var imported: [String] = []
         var rejected: [String] = []
+        let undo = ManualUndo()
         for url in urls {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
                 let doc = try DocumentStore.shared.importFile(at: url)
-                context.insert(doc)
+                undo.insert(doc, in: context)
                 doc.intervention = intervention
                 imported.append(doc.fileName)
             } catch {
@@ -203,7 +291,7 @@ struct InterventionDetailView: View {
         }
         if !imported.isEmpty {
             do {
-                try DeletionService.saveOrRollback(context)
+                try DeletionService.saveOrUndo(context, undo: undo)
             } catch {
                 // Aucun fichier orphelin : les copies non référencées sont supprimées.
                 imported.forEach(DocumentStore.shared.delete(fileName:))
@@ -218,7 +306,7 @@ struct InterventionDetailView: View {
     }
 
     private func save() {
-        do { try DeletionService.saveOrRollback(context) }
+        do { try DeletionService.saveOrUndo(context) }
         catch { appState.errorMessage = "Enregistrement impossible : \(error.localizedDescription)" }
     }
 }

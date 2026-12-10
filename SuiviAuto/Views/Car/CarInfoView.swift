@@ -11,13 +11,18 @@ struct CarInfoView: View {
             VStack(spacing: 14) {
                 CarPhotoView(car: car)
                 Card(tint: Color(hex: car.colorHex)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(car.name).font(.title2.bold())
-                        Text("\(car.brand) \(car.modelName)").foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        if let asset = BrandCatalog.logoName(for: car.brand) { LogoImage(asset: asset, size: 36) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(car.name).font(.title2.bold())
+                            Text("\(car.brand) \(car.modelName)").foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Card(tint: Color(hex: car.colorHex)) {
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                        row("Pays", car.country.label)
+                        if car.country == .be { row("Région", car.beRegion?.label ?? "—") }
                         row("Immatriculation", car.plate)
                         row("N° VIN", car.vin)
                         row("1re immatriculation", Fmt.date(car.firstRegistrationDate))
@@ -28,6 +33,7 @@ struct CarInfoView: View {
                         row("Interventions", "\(car.interventions.count)")
                     }
                 }
+                VehicleDocumentsCard(car: car)
                 HStack {
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                     Spacer()

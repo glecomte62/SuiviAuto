@@ -40,6 +40,18 @@ final class DeletionServiceTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<StoredDocument>()), 0)
     }
 
+    func testDeleteCarRemovesVehicleDocumentFiles() throws {
+        let (car, _, _) = try makeCarWithDocument()
+        let src = root.appendingPathComponent("cg.pdf")
+        try Data("cg".utf8).write(to: src)
+        let doc = try store.importFile(at: src)
+        ctx.insert(doc); doc.car = car
+        try ctx.save()
+        let url = store.url(for: doc)
+        try DeletionService.delete(car, in: ctx, store: store)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
     func testDeleteInterventionRemovesFiles() throws {
         let (car, i, doc) = try makeCarWithDocument()
         let url = store.url(for: doc)
@@ -87,7 +99,7 @@ final class DeletionServiceTests: XCTestCase {
     func testSaveOrRollbackPersistsChanges() throws {
         let car = Car(name: "Clio", firstRegistrationDate: T.date("2020-01-01"))
         ctx.insert(car)
-        try DeletionService.saveOrRollback(ctx)
+        try DeletionService.saveOrUndo(ctx)
         XCTAssertFalse(ctx.hasChanges)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Car>()), 1)
     }
@@ -109,5 +121,29 @@ final class DeletionServiceTests: XCTestCase {
         XCTAssertEqual(other.ruleKey, "courroie")
         XCTAssertEqual(car.rules.count, 0)
         XCTAssertFalse(ctx.hasChanges)
+    }
+
+    func addInvoiceLines(to i: Intervention) throws {
+        for (n, label) in ["Filtre à huile", "Main-d'œuvre"].enumerated() {
+            let line = InvoiceLine(position: n, label: label, amountCents: 1_000)
+            ctx.insert(line); line.intervention = i
+        }
+        try ctx.save()
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 2)
+    }
+
+    func testDeleteInterventionDeletesInvoiceLines() throws {
+        let (_, i, _) = try makeCarWithDocument()
+        try addInvoiceLines(to: i)
+        try DeletionService.delete(i, in: ctx, store: store)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
+    }
+
+    func testDeleteCarDeletesInvoiceLines() throws {
+        let (car, i, _) = try makeCarWithDocument()
+        try addInvoiceLines(to: i)
+        try DeletionService.delete(car, in: ctx, store: store)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<Intervention>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<InvoiceLine>()), 0)
     }
 }

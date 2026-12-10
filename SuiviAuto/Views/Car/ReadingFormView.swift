@@ -46,11 +46,12 @@ struct ReadingFormView: View {
     }
 
     private func save() {
+        let undo = ManualUndo()
         let r = OdometerReading(date: date, mileage: mileage ?? 0)
-        context.insert(r)
+        undo.insert(r, in: context)
         r.car = car
         do {
-            try DeletionService.saveOrRollback(context)
+            try DeletionService.saveOrUndo(context, undo: undo)
             dismiss()
         } catch {
             errorMessage = "Enregistrement impossible : \(error.localizedDescription)"

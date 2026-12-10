@@ -70,7 +70,7 @@ struct GarageContentView: View {
                         .shadow(color: .orange.opacity(0.5), radius: 5, y: 3))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(garage.name).font(.title2.bold())
-                    // Enregistrée immédiatement. Attention : en cas d'échec, `saveOrRollback` annule aussi
+                    // Enregistrée immédiatement. Attention : en cas d'échec, `saveOrUndo` annule aussi
                     // toute autre modification non enregistrée du contexte (aucune ici : les formulaires enregistrent eux-mêmes).
                     StarRating(rating: Binding(get: { garage.rating }, set: { garage.rating = $0; save() }), size: 18)
                 }
@@ -148,7 +148,7 @@ struct GarageContentView: View {
     }
 
     private func save() {
-        do { try DeletionService.saveOrRollback(context) }
+        do { try DeletionService.saveOrUndo(context) }
         catch { appState.errorMessage = "Enregistrement impossible : \(error.localizedDescription)" }
     }
 }

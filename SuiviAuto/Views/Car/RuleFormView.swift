@@ -60,16 +60,17 @@ struct RuleFormView: View {
         let km = (intervalKm ?? 0) > 0 ? intervalKm : nil
         let months = (intervalMonths ?? 0) > 0 ? intervalMonths : nil
         let name = label.trimmingCharacters(in: .whitespaces)
+        let undo = ManualUndo()
         if let rule {
             rule.label = name; rule.intervalKm = km; rule.intervalMonths = months
         } else {
             let key = MaintenanceRule.makeKey(label: name, existing: Set(car.rules.map(\.key)))
             let r = MaintenanceRule(key: key, label: name, intervalKm: km, intervalMonths: months)
-            context.insert(r)
+            undo.insert(r, in: context)
             r.car = car
         }
         do {
-            try DeletionService.saveOrRollback(context)
+            try DeletionService.saveOrUndo(context, undo: undo)
             dismiss()
         } catch {
             errorMessage = "Enregistrement impossible : \(error.localizedDescription)"

@@ -15,4 +15,12 @@ final class AppStateTests: XCTestCase {
         state.showingNewGarage = true
         XCTAssertTrue(state.isPresentingSheet)
     }
+
+    func testImportSheetCountsAsPresenting() {
+        let state = AppState()
+        state.importURLs = [URL(fileURLWithPath: "/tmp/facture.pdf")]
+        XCTAssertTrue(state.isPresentingSheet)
+        state.importURLs = nil
+        XCTAssertFalse(state.isPresentingSheet)
+    }
 }

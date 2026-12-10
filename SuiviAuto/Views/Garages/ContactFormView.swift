@@ -67,12 +67,13 @@ struct ContactFormView: View {
     }
 
     private func save() {
+        let undo = ManualUndo()
         let target: GarageContact
         if let contact {
             target = contact
         } else {
             target = GarageContact(name: cleanedName)
-            context.insert(target)
+            undo.insert(target, in: context)
             target.garage = garage
         }
         let trim = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -83,7 +84,7 @@ struct ContactFormView: View {
         target.email = trim(email)
         target.notes = trim(notes)
         do {
-            try DeletionService.saveOrRollback(context)
+            try DeletionService.saveOrUndo(context, undo: undo)
             dismiss()
         } catch {
             errorMessage = "Enregistrement impossible : \(error.localizedDescription)"

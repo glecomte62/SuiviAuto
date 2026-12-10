@@ -42,25 +42,35 @@ final class PendingAttachments {
         let originalName: String
         let kind: DocumentKind
         let addedAt: Date
+        let label: String
     }
 
     /// Insère et relie les documents ; renvoie leur description, à passer à `restore(_:)` si l'enregistrement
-    /// qui suit échoue (le rollback retire du contexte les documents insérés, mais leurs fichiers restent).
+    /// qui suit échoue (l'annulation retire du contexte les documents insérés, mais leurs fichiers restent).
     @discardableResult
-    func attach(to intervention: Intervention, in context: ModelContext) -> [Snapshot] {
-        attach(in: context) { $0.intervention = intervention }
+    func attach(to intervention: Intervention, in context: ModelContext, undo: ManualUndo? = nil) -> [Snapshot] {
+        attach(in: context, undo: undo) { $0.intervention = intervention }
     }
 
     @discardableResult
-    func attach(to deadline: Deadline, in context: ModelContext) -> [Snapshot] {
-        attach(in: context) { $0.deadline = deadline }
+    func attach(to deadline: Deadline, in context: ModelContext, undo: ManualUndo? = nil) -> [Snapshot] {
+        attach(in: context, undo: undo) { $0.deadline = deadline }
     }
 
-    private func attach(in context: ModelContext, link: (StoredDocument) -> Void) -> [Snapshot] {
+    @discardableResult
+    func attach(to car: Car, label: String, in context: ModelContext, undo: ManualUndo? = nil) -> [Snapshot] {
+        documents.forEach { $0.label = label }
+        return attach(in: context, undo: undo) { $0.car = car }
+    }
+
+    private func attach(in context: ModelContext, undo: ManualUndo?, link: (StoredDocument) -> Void) -> [Snapshot] {
         let snapshot = documents.map {
-            Snapshot(fileName: $0.fileName, originalName: $0.originalName, kind: $0.kind, addedAt: $0.addedAt)
+            Snapshot(fileName: $0.fileName, originalName: $0.originalName, kind: $0.kind, addedAt: $0.addedAt, label: $0.label)
         }
-        for doc in documents { context.insert(doc); link(doc) }
+        for doc in documents {
+            if let undo { undo.insert(doc, in: context) } else { context.insert(doc) }
+            link(doc)
+        }
         documents = []
         return snapshot
     }
@@ -68,7 +78,9 @@ final class PendingAttachments {
     /// Après un enregistrement manqué : remet les documents en attente (objets neufs, fichiers inchangés).
     func restore(_ snapshot: [Snapshot]) {
         documents.append(contentsOf: snapshot.map {
-            StoredDocument(fileName: $0.fileName, originalName: $0.originalName, kind: $0.kind, addedAt: $0.addedAt)
+            let doc = StoredDocument(fileName: $0.fileName, originalName: $0.originalName, kind: $0.kind, addedAt: $0.addedAt)
+            doc.label = $0.label
+            return doc
         })
     }
 

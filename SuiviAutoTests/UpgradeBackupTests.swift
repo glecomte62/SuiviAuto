@@ -21,6 +21,11 @@ final class UpgradeBackupTests: XCTestCase {
         Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min, second: s))!
     }
 
+    func testVersion20StoreIsDetectedAsNeedingMigration() throws {
+        let store = try T.copyFixture("v2_0", to: base)
+        XCTAssertFalse(try UpgradeBackup.isCompatibleWithCurrentModel(storeURL: store))
+    }
+
     func testCopiesVersion10StoreBeforeMigration() throws {
         let store = try T.copyV10Fixture(to: base)
         let support = base.appendingPathComponent(".SuiviAuto_SUPPORT/_EXTERNAL_DATA", isDirectory: true)

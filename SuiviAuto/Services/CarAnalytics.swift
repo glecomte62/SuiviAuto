@@ -42,4 +42,15 @@ enum CarAnalytics {
         }
         .sorted { $0.date < $1.date }
     }
+
+    /// Répartition pièces / main-d'œuvre / taxes / autre des factures qui ont des lignes (devis exclus).
+    static func lineSpending(for car: Car) -> LineSpending {
+        var result = LineSpending()
+        for i in car.interventions where i.status == .facture {
+            guard !i.invoiceLines.isEmpty else { result.invoicesWithoutLines += 1; continue }
+            result.detailedInvoices += 1
+            result.totals.merge(i.lineTotals, uniquingKeysWith: +)
+        }
+        return result
+    }
 }

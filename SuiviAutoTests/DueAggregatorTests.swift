@@ -168,4 +168,21 @@ final class DueAggregatorTests: XCTestCase {
         XCTAssertEqual(CarAnalytics.lastKnownMileage(for: car, onOrBefore: T.date("2026-01-01")), 80_000)
         XCTAssertNil(CarAnalytics.lastKnownMileage(for: car, onOrBefore: T.date("2025-05-31")))
     }
+
+    func testBelgianFlemishCarUsesBiennialRule() throws {
+        car.country = .be
+        car.beRegion = .flandre
+        addIntervention("2026-09-10", km: 60_000, kind: .controleTechnique, ct: .favorable)
+        try ctx.save()
+        let ct = items().first { $0.source == .technicalInspection }!
+        XCTAssertEqual(ct.dueDate, T.date("2028-09-10"))
+    }
+
+    func testPrintedCTValidityIsUsed() throws {
+        let i = addIntervention("2025-06-01", km: 60_000, kind: .controleTechnique, ct: .favorable)
+        i.ctValidUntil = T.date("2027-05-31")
+        try ctx.save()
+        let ct = items().first { $0.source == .technicalInspection }!
+        XCTAssertEqual(ct.dueDate, T.date("2027-05-31"))
+    }
 }

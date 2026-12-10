@@ -12,6 +12,7 @@ final class Deadline {
     var modeRaw: String = "date"
     var targetMileage: Int?
     var intervalKm: Int?
+    var insurer: String = ""
     @Relationship(deleteRule: .cascade, inverse: \StoredDocument.deadline) var documents: [StoredDocument] = []
 
     var mode: DeadlineMode {

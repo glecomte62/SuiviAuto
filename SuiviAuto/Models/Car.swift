@@ -16,11 +16,14 @@ final class Car {
     var colorHex: String = "#2E86AB"
     @Attribute(.externalStorage) var photo: Data?
     var createdAt: Date = Date.now
+    var countryRaw: String = "fr"
+    var beRegionRaw: String?
 
     @Relationship(deleteRule: .cascade, inverse: \Intervention.car) var interventions: [Intervention] = []
     @Relationship(deleteRule: .cascade, inverse: \OdometerReading.car) var readings: [OdometerReading] = []
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceRule.car) var rules: [MaintenanceRule] = []
     @Relationship(deleteRule: .cascade, inverse: \Deadline.car) var deadlines: [Deadline] = []
+    @Relationship(deleteRule: .cascade, inverse: \StoredDocument.car) var documents: [StoredDocument] = []
 
     init(name: String, firstRegistrationDate: Date, colorHex: String = "#2E86AB") {
         self.name = name
@@ -33,6 +36,17 @@ final class Car {
     var fuel: FuelType {
         get { FuelType(rawValue: fuelRaw) ?? .autre }
         set { fuelRaw = newValue.rawValue }
+    }
+
+    var country: Country {
+        get { Country(rawValue: countryRaw) ?? .fr }
+        set { countryRaw = newValue.rawValue }
+    }
+
+    /// Région belge (rythme du CT). nil pour une voiture française.
+    var beRegion: BERegion? {
+        get { beRegionRaw.flatMap(BERegion.init(rawValue:)) }
+        set { beRegionRaw = newValue?.rawValue }
     }
 
     /// Ajoute les règles d'entretien proposées par défaut (spec §3). Les clés déjà présentes sont ignorées.

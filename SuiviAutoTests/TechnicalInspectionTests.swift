@@ -104,4 +104,22 @@ final class TechnicalInspectionTests: XCTestCase {
         XCTAssertEqual(due([fail, ok]), expected)
         XCTAssertEqual(due([ok, fail]), expected)
     }
+
+    func testPrintedValidityIsUsedWhenPlausible() {
+        let d = due([CTRecord(date: T.date("2024-03-10"), result: .favorable, validUntil: T.date("2026-03-09"))])
+        XCTAssertEqual(d.dueDate, T.date("2026-03-09"))
+        let cv = due([CTRecord(date: T.date("2024-03-10"), result: .defavorable, validUntil: T.date("2024-05-09"))])
+        XCTAssertEqual(cv.dueDate, T.date("2024-05-09"))
+    }
+
+    func testAbsurdPrintedValidityIsIgnored() {
+        // Avant le CT, ou dix ans plus tard (date mal lue) : on revient à la règle.
+        for bad in [T.date("2023-01-01"), T.date("2024-03-10"), T.date("2034-03-10"), T.date("2026-06-11")] {
+            XCTAssertEqual(due([CTRecord(date: T.date("2024-03-10"), result: .favorable, validUntil: bad)]).dueDate,
+                           T.date("2026-03-10"), "\(bad)")
+        }
+        // Contre-visite : au plus 3 mois.
+        let cv = due([CTRecord(date: T.date("2024-03-10"), result: .critique, validUntil: T.date("2024-09-10"))])
+        XCTAssertEqual(cv.dueDate, T.date("2024-05-10"))
+    }
 }

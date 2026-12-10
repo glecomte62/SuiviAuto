@@ -5,8 +5,20 @@ struct InvoiceExtraction: Equatable {
     var amountCents: Int?
     var mileage: Int?
     var operations: [MaintenanceOperation] = []
+    /// Détail (2.1) : lignes du tableau, titre de section, totaux HT et TVA, numéros, garage de l'en-tête.
+    var lines: [ParsedInvoiceLine] = []
+    var sectionTitle: String?
+    var amountHTCents: Int?
+    var vatCents: Int?
+    var invoiceNumber: String?
+    var repairOrderNumber: String?
+    var garage: InvoiceHeader?
+    /// Contrôle de somme : les lignes ne correspondent pas au total HT.
+    var linesWarning: String?
 
-    var isEmpty: Bool { date == nil && amountCents == nil && mileage == nil && operations.isEmpty }
+    var isEmpty: Bool {
+        date == nil && amountCents == nil && mileage == nil && operations.isEmpty && lines.isEmpty && amountHTCents == nil
+    }
 }
 
 /// Extrait date, montant TTC, kilométrage et opérations d'un texte de facture ou de devis.
@@ -17,7 +29,7 @@ enum InvoiceTextParser {
     /// Mois abrégés ou complets, reconnus par leur début.
     private static let monthPrefixes = ["jan", "fev", "mar", "avr", "mai", "juin", "juil", "aou", "sep", "oct", "nov", "dec"]
     /// Mots qui annoncent une autre date que celle de la facture (mise en circulation, échéance, validité, téléphone).
-    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile"#)
+    private static let otherDateWords = try! Regex(#"circulation|\bmec\b|immatric|echeance|valable|validite|jusqu|\btel\b|telephone|portable|\bfax\b|mobile|geldig|inschrijving|ingebruikname|vervaldatum"#)
         .wordBoundaryKind(.simple)
     private static let invoiceDateMarker = try! Regex(#"date|facture|devis|, le "#)
 
@@ -36,10 +48,118 @@ enum InvoiceTextParser {
     static func parse(_ text: String, calendar: Calendar = .current, now: Date = .now) -> InvoiceExtraction {
         let lines = text.components(separatedBy: .newlines)
         let folded = lines.map { MaintenanceOperation.foldCaseAndAccents($0) }
+        let table = InvoiceLineParser.parse(text)
+        let amount = findAmount(folded)
+        let ht = findAmountHT(folded)
+        var vat = findVAT(folded)
+        if vat == nil, let amount, let ht, amount > ht { vat = amount - ht }
+        // Le texte entier contient déjà le titre de section ; l'ajout explicite garde la règle si la lecture change.
+        let operations = MaintenanceOperation.detect(in: text + "\n" + (table.sectionTitle ?? ""))
         return InvoiceExtraction(date: findDate(folded, calendar: calendar, now: now),
-                                 amountCents: findAmount(folded),
+                                 amountCents: amount,
                                  mileage: findMileage(folded),
-                                 operations: MaintenanceOperation.detect(in: text))
+                                 operations: operations,
+                                 lines: table.lines,
+                                 sectionTitle: table.sectionTitle,
+                                 amountHTCents: ht,
+                                 vatCents: vat,
+                                 invoiceNumber: findInvoiceNumber(lines),
+                                 repairOrderNumber: findRepairOrderNumber(lines),
+                                 garage: InvoiceHeaderParser.parse(text),
+                                 linesWarning: InvoiceLineParser.warning(lines: table.lines, amountHTCents: ht))
+    }
+
+    // MARK: - HT, TVA, numéros
+
+    private static func labelRegex(_ labels: [String]) -> Regex<AnyRegexOutput> {
+        let alternatives = labels.map { $0.split(separator: " ").joined(separator: #"[\s.]+"#) }.joined(separator: "|")
+        return try! Regex(#"(?:^|[^a-z0-9])(?:"# + alternatives + #")(?![a-z])"#)
+    }
+
+    /// Libellés du total hors taxes, du plus sûr au moins sûr.
+    private static let htLabelGroups = [
+        labelRegex(["total ht", "total htva", "total hors taxes?", "totaal excl", "totaal exclusief", "total h t"]),
+        labelRegex(["montant ht", "montant htva", "net ht", "sous total ht", "base ht"]),
+    ]
+
+    /// Montant HT : premier montant après le libellé, sur la même ligne (le plus grand si plusieurs lignes).
+    private static func findAmountHT(_ lines: [String]) -> Int? {
+        for regex in htLabelGroups {
+            let found = lines.compactMap { line -> Int? in
+                guard let m = line.matches(of: regex).last else { return nil }
+                return amounts(in: String(line[m.range.upperBound...])).first
+            }
+            if let best = found.max() { return best }
+        }
+        return nil
+    }
+
+    private static let vatLabel = try! Regex(#"(?:^|[^a-z0-9])(?:tva|btw)(?![a-z])([^a-z]*)"#)
+    private static let vatQualifier = try! Regex(#"(?:excl|incl|exclusief|inclusief|hors|compris)\.?\s*$"#)
+    private static let moneyOrRate = try! Regex(#"(?:^|[^\d,.\-−])(\d{1,3}(?:"# + thousands + #"\d{3})*|\d+)[,.](\d{2})(?!\d)(\s*%)?"#)
+
+    /// TVA : dernier montant qui suit « tva / btw » sans autre mot entre les deux, hors taux (« 21,00 % ») ;
+    /// jamais un numéro de TVA (« TVA BE 0123… ») ni « excl. btw / hors TVA ».
+    private static func findVAT(_ lines: [String]) -> Int? {
+        for line in lines {
+            for m in line.matches(of: vatLabel) {
+                if line[..<m.range.lowerBound].firstMatch(of: vatQualifier) != nil { continue }
+                guard let segment = m.output[1].substring else { continue }
+                let values = segment.matches(of: moneyOrRate).compactMap { v -> Int? in
+                    guard v.output[3].substring == nil || v.output[3].substring!.isEmpty,
+                          let euros = Int((v.output[1].substring ?? "").filter(\.isNumber)),
+                          let cents = Int(v.output[2].substring ?? "") else { return nil }
+                    return euros * 100 + cents
+                }
+                if let last = values.last { return last }
+            }
+        }
+        return nil
+    }
+
+    private static let numberToken = #"([a-z0-9][a-z0-9\-/.]*[a-z0-9]|[0-9])"#
+    private static let labelledInvoiceNumbers = [
+        try! Regex(#"(?:^|[^a-z])(?:facture|factuur|fact)\.?\s*(?:n\s*[°º]|no(?![a-z])\.?|nr(?![a-z])\.?|num[ée]ro|num\.|#)\s*[:.]?\s*"#
+                   + numberToken).ignoresCase(),
+        try! Regex(#"(?:^|[^a-z])(?:n\s*[°º]|no\.?|nr\.?|num[ée]ro)\s*(?:de\s+)?(?:facture|factuur|fact)\.?\s*[:.]?\s*"#
+                   + numberToken).ignoresCase(),
+    ]
+    private static let repairOrderNumbers = [
+        try! Regex(#"(?:^|[^a-z])(?:ordre\s+de\s+r[ée]paration|o\.?r\.?)\s*(?:n\s*[°º]|no(?![a-z])\.?|nr(?![a-z])\.?)\s*[:.]?\s*"#
+                   + numberToken).ignoresCase(),
+        try! Regex(#"(?:^|[^a-z])ordre\s+de\s+r[ée]paration\s*[:.]?\s*"# + numberToken).ignoresCase(),
+    ]
+    private static let loneInvoiceNumber = try! Regex(#"^\s*(\d{5,12})\s*$"#)
+    private static let dateLike = try! Regex(#"^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}$"#)
+
+    private static func labelled(_ regexes: [Regex<AnyRegexOutput>], in lines: [String]) -> String? {
+        for regex in regexes {
+            for line in lines {
+                for m in line.matches(of: regex) {
+                    guard let raw = m.output[1].substring else { continue }
+                    let value = String(raw)
+                    if value.contains(where: \.isNumber), value.firstMatch(of: dateLike) == nil { return value }
+                }
+            }
+        }
+        return nil
+    }
+
+    /// « Facture n° … », « N° fact. … », « Factuur nr … » ; sinon un nombre de 5 à 12 chiffres seul sur la ligne
+    /// qui suit « FACTURE … ». Jamais le n° client, le n° de TVA ni l'IBAN (non annoncés par « facture »).
+    private static func findInvoiceNumber(_ lines: [String]) -> String? {
+        if let found = labelled(labelledInvoiceNumbers, in: lines) { return found }
+        for (i, line) in lines.enumerated().dropLast() {
+            let folded = " " + MaintenanceOperation.fold(line) + " "
+            guard folded.contains(" facture ") || folded.contains(" factuur ") else { continue }
+            if let m = lines[i + 1].firstMatch(of: loneInvoiceNumber), let value = m.output[1].substring { return String(value) }
+        }
+        return nil
+    }
+
+    /// « OR N° … », « Ordre de réparation n° … ».
+    private static func findRepairOrderNumber(_ lines: [String]) -> String? {
+        labelled(repairOrderNumbers, in: lines)
     }
 
     // MARK: - Date
@@ -65,6 +185,11 @@ enum InvoiceTextParser {
             }
         }
         return preferred.first ?? others.first
+    }
+
+    /// Toutes les dates valides d'une ligne (texte brut), dans l'ordre. Sans filtre de contexte ni de date limite.
+    static func allDates(in line: String, calendar: Calendar = .current, now: Date = .now) -> [Date] {
+        dates(in: MaintenanceOperation.foldCaseAndAccents(line), calendar: calendar, now: now).compactMap(\.date)
     }
 
     /// Dates d'une ligne dans l'ordre où elles apparaissent (`date` nil si la date est invalide).
@@ -98,14 +223,35 @@ enum InvoiceTextParser {
 
     // MARK: - Montant
 
+    /// Libellés du montant toutes taxes comprises (France, Belgique, néerlandais), du plus sûr au moins sûr.
+    private static let totalLabelGroups: [[String]] = [
+        ["ttc", "tvac", "tva comprise", "tva incluse", "incl btw", "btw inbegrepen"],
+        ["net a payer", "a payer", "te betalen"],
+    ]
+    private static let excludedTotalWords = ["ht", "htva", "hors taxe", "hors tva", "excl", "exclusief"]
+
     private static func findAmount(_ lines: [String]) -> Int? {
-        let ttc = lines.filter { $0.contains("ttc") }
-        let net = lines.filter { $0.contains("net a payer") }
-        let total = lines.filter { $0.contains("total") && !$0.contains(" ht") && !$0.hasPrefix("ht") }
-        for group in [ttc, net, total] {
-            if let best = group.flatMap(amounts(in:)).max() { return best }
+        // Mots séparés par une seule espace, ponctuation retirée, pour comparer les libellés.
+        let words = lines.map { " " + $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ") + " " }
+        func has(_ index: Int, _ label: String) -> Bool { words[index].contains(" \(label) ") }
+
+        /// Montants des lignes portant un libellé ; un libellé seul sur sa ligne prend les montants des lignes voisines
+        /// (libellé et montant séparés par la lecture du scan).
+        func labelledAmounts(where matches: (Int) -> Bool) -> [Int] {
+            lines.indices.filter(matches).flatMap { index -> [Int] in
+                let own = amounts(in: lines[index])
+                if !own.isEmpty { return own }
+                return [index - 1, index + 1].filter(lines.indices.contains).flatMap { amounts(in: lines[$0]) }
+            }
         }
-        return nil
+
+        for group in totalLabelGroups {
+            if let best = labelledAmounts(where: { i in group.contains { has(i, $0) } }).max() { return best }
+        }
+        let total = labelledAmounts(where: { i in
+            (has(i, "total") || has(i, "totaal")) && !excludedTotalWords.contains { has(i, $0) }
+        })
+        return total.max()
     }
 
     /// Montants positifs d'une ligne, en centimes (« 189,90 », « 1 250,00 », « 190 € ») ; les avoirs (« -50,00 ») sont ignorés.
