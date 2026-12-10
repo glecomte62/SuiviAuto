@@ -98,6 +98,9 @@ struct SuiviAutoApp: App {
                 Button("Nouveau relevé km") { appState.showingNewReading = true }
                     .keyboardShortcut("k", modifiers: .command)
                     .disabled(appState.isPresentingSheet)
+                Button("Nouveau plein ou recharge") { appState.showingNewFuel = true }
+                    .keyboardShortcut("l", modifiers: .command)
+                    .disabled(appState.isPresentingSheet)
                 Divider()
                 Button("Nouveau garage") { appState.showingNewGarage = true }
                     .keyboardShortcut("n", modifiers: [.command, .option])

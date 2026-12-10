@@ -101,7 +101,18 @@ struct CarIdentityCard: View {
                 }
             }
             Spacer(minLength: 0)
-            if let ins { DueChip(watched: ins.watched) }
+            if let ins {
+                VStack(alignment: .trailing, spacing: 6) {
+                    DueChip(watched: ins.watched)
+                    if let doc = ins.document {
+                        Button { NSWorkspace.shared.open(DocumentStore.shared.url(for: doc)) } label: {
+                            Label("Carte d'assurance", systemImage: "doc.text.fill")
+                        }
+                        .controlSize(.small)
+                        .help("Ouvrir \(doc.originalName)")
+                    }
+                }
+            }
         }
         .padding(10)
         .background(shape.fill(tint.opacity(0.08)).shadow(color: .black.opacity(0.12), radius: 3, y: 2))

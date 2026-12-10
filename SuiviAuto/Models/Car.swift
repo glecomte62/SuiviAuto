@@ -18,12 +18,17 @@ final class Car {
     var createdAt: Date = Date.now
     var countryRaw: String = "fr"
     var beRegionRaw: String?
+    /// Compte My Renault / My Dacia relié (identifiant ; le mot de passe est dans le trousseau). Vide : non connecté.
+    var connectedEmail: String = ""
+    /// Dernier état remonté par le service connecté (JSON de `ConnectedStatus`).
+    var connectedStatusData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \Intervention.car) var interventions: [Intervention] = []
     @Relationship(deleteRule: .cascade, inverse: \OdometerReading.car) var readings: [OdometerReading] = []
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceRule.car) var rules: [MaintenanceRule] = []
     @Relationship(deleteRule: .cascade, inverse: \Deadline.car) var deadlines: [Deadline] = []
     @Relationship(deleteRule: .cascade, inverse: \StoredDocument.car) var documents: [StoredDocument] = []
+    @Relationship(deleteRule: .cascade, inverse: \FuelEntry.car) var fuelEntries: [FuelEntry] = []
 
     init(name: String, firstRegistrationDate: Date, colorHex: String = "#2E86AB") {
         self.name = name

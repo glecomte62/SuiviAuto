@@ -18,6 +18,17 @@ struct DueItem: Identifiable, Equatable {
     let source: Source
     /// Logo affiché à côté de l'élément (assureur d'une échéance).
     var logoAsset: String? = nil
+    /// Voiture concernée (ouverture depuis le tableau de bord).
+    var carUUID: UUID? = nil
+
+    /// Onglet de la voiture où se trouve l'élément.
+    var tab: CarTab {
+        switch source {
+        case .technicalInspection: .interventions
+        case .rule: .regles
+        case .deadline: .echeances
+        }
+    }
 
     /// Tri : date croissante, sans date en dernier. À date égale : statut le plus grave d'abord,
     /// puis nom de voiture, libellé, identifiant. Sans date : par identifiant.
@@ -72,7 +83,8 @@ enum DueAggregator {
         result.append(DueItem(id: "\(carID)-ct", carName: car.name, carColorHex: car.colorHex,
                               label: ct.isCounterVisit ? "Contre-visite" : "Contrôle technique",
                               detail: ct.drivingForbidden ? "Défaillance critique : circulation interdite" : nil,
-                              dueDate: ct.dueDate, dueKm: nil, status: ctStatus, source: .technicalInspection))
+                              dueDate: ct.dueDate, dueKm: nil, status: ctStatus, source: .technicalInspection,
+                              carUUID: car.uuid))
 
         let estimator = CarAnalytics.estimator(for: car, now: now, calendar: calendar)
         for rule in car.rules {
@@ -80,7 +92,7 @@ enum DueAggregator {
             result.append(DueItem(id: "rule-\(rule.uuid.uuidString)", carName: car.name, carColorHex: car.colorHex,
                                   label: rule.label, detail: rule.intervalDescription,
                                   dueDate: due.dueDate, dueKm: due.dueKm, status: due.status,
-                                  source: .rule(rule.key)))
+                                  source: .rule(rule.key), carUUID: car.uuid))
         }
 
         for deadline in car.deadlines {
@@ -89,7 +101,7 @@ enum DueAggregator {
             result.append(DueItem(id: "deadline-\(deadline.uuid.uuidString)", carName: car.name, carColorHex: car.colorHex,
                                   label: deadline.label, detail: deadline.notes.isEmpty ? nil : deadline.notes,
                                   dueDate: due.dueDate, dueKm: due.dueKm, status: due.status, source: .deadline,
-                                  logoAsset: InsurerCatalog.logoName(for: deadline.insurer)))
+                                  logoAsset: InsurerCatalog.logoName(for: deadline.insurer), carUUID: car.uuid))
         }
 
         return result.sorted(by: DueItem.byDate)

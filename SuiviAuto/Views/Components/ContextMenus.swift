@@ -16,10 +16,12 @@ struct CarContextMenu: View {
         Divider()
         Button("Nouvelle intervention…") { select(.interventions); appState.showingNewIntervention = true }
         Button("Nouveau relevé km…") { select(.kilometrage); appState.showingNewReading = true }
+        Button("Nouveau plein ou recharge…") { select(.carburant); appState.showingNewFuel = true }
         Divider()
         Button("Interventions") { select(.interventions) }
         Button("Carnet") { select(.carnet) }
         Button("Kilométrage") { select(.kilometrage) }
+        Button("Carburant") { select(.carburant) }
         Button("Échéances") { select(.echeances) }
         recallButton
         if !car.plate.isEmpty || !car.vin.isEmpty {

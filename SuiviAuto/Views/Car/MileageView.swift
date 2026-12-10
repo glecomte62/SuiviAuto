@@ -9,6 +9,7 @@ struct MileageView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var context
     @State private var editingReading: OdometerReading?
+    @State private var editingFuel: FuelEntry?
     @State private var readingToDelete: OdometerReading?
     @State private var chartDate: Date?
 
@@ -64,6 +65,7 @@ struct MileageView: View {
             .padding(14)
         }
         .sheet(item: $editingReading) { ReadingFormView(car: car, reading: $0).tracksSheetPresentation() }
+        .sheet(item: $editingFuel) { FuelFormView(car: car, entry: $0).tracksSheetPresentation() }
         .confirmationDialog("Supprimer le relevé du \(readingToDelete.map { Fmt.date($0.date) } ?? "") ?",
                             isPresented: Binding(get: { readingToDelete != nil }, set: { if !$0 { readingToDelete = nil } }),
                             presenting: readingToDelete) { r in
@@ -101,7 +103,7 @@ struct MileageView: View {
                     }
             }
         }
-        .chartForegroundStyleScale(["Relevé": Color.teal, "Facture": Color.blue, "Achat": Color.orange])
+        .chartForegroundStyleScale(["Relevé": Color.teal, "Facture": Color.blue, "Plein": Color.green, "Achat": Color.orange])
         .chartOverlay { proxy in
             GeometryReader { geo in
                 Rectangle().fill(.clear).contentShape(Rectangle())
@@ -174,6 +176,7 @@ struct MileageView: View {
         switch source {
         case .reading: "Modifier le relevé"
         case .invoice: "Ouvrir la facture"
+        case .fuel: "Modifier le plein"
         case .purchase: "Modifier la voiture (achat)"
         }
     }
@@ -182,6 +185,7 @@ struct MileageView: View {
         switch entry.source {
         case .reading(let r): editingReading = r
         case .invoice(let i): onOpenIntervention(i)
+        case .fuel(let f): editingFuel = f
         case .purchase: appState.editingCar = car
         }
     }
@@ -198,6 +202,7 @@ private extension MileageSource {
         switch self {
         case .reading: "Relevé"
         case .invoice: "Facture"
+        case .fuel: "Plein"
         case .purchase: "Achat"
         }
     }

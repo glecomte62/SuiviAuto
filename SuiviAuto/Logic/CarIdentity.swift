@@ -13,6 +13,8 @@ struct CarIdentity {
         let insurer: String
         let logoAsset: String?
         let watched: Watched
+        /// Dernier document joint à l'échéance d'assurance (attestation, carte verte).
+        var document: StoredDocument? = nil
     }
 
     struct UsualGarage {
@@ -82,7 +84,8 @@ struct CarIdentity {
         }) else { return nil }
         return Insurance(insurer: best.name, logoAsset: InsurerCatalog.logoName(for: best.name),
                          watched: Watched(label: best.deadline.label, dueDate: best.due.dueDate,
-                                          remainingKm: best.due.remainingKm, status: best.due.status))
+                                          remainingKm: best.due.remainingKm, status: best.due.status),
+                         document: best.deadline.documents.max { $0.addedAt < $1.addedAt })
     }
 
     /// Garage le plus fréquent parmi les factures reliées à une fiche ; égalité → facture la plus récente.

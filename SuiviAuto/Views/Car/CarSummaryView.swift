@@ -17,6 +17,7 @@ struct CarSummaryView: View {
             VStack(spacing: 16) {
                 CarPhotoView(car: car)
                 CarIdentityCard(car: car, onOpenGarage: onOpenGarage)
+                if MyRenaultService.supports(car) { ConnectedServiceCard(car: car) }
                 HStack(spacing: 14) {
                     StatTile(title: "Km estimé", value: km.map(Fmt.km) ?? "—", symbol: "speedometer", tint: tint)
                     StatTile(title: "Dépenses \(String(year))", value: Money.format(cents: spent), symbol: "eurosign.circle.fill", tint: .pink)

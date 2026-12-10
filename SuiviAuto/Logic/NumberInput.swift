@@ -12,4 +12,22 @@ enum NumberInput {
               digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
         return Int(digits)
     }
+
+    /// "35,27" ou "35.27" -> 35.27 (litres, kWh, prix unitaire). nil si vide, négatif ou non numérique.
+    static func parseDecimal(_ text: String) -> Double? {
+        let cleaned = text.filter { $0 != " " && $0 != "\u{00A0}" && $0 != "\u{202F}" }
+            .replacingOccurrences(of: ",", with: ".")
+        guard !cleaned.isEmpty, cleaned.count <= 12,
+              cleaned.allSatisfy({ ($0.isASCII && $0.isNumber) || $0 == "." }),
+              cleaned.filter({ $0 == "." }).count <= 1,
+              let value = Double(cleaned) else { return nil }
+        return value
+    }
+
+    /// Saisie d'un décimal : virgule française, sans zéros inutiles (35.2 -> "35,2").
+    static func editString(_ value: Double, maxFractionDigits: Int = 3) -> String {
+        value.formatted(.number.precision(.fractionLength(0...maxFractionDigits)).grouping(.never)
+            .locale(Locale(identifier: "fr_FR")))
+    }
 }
+

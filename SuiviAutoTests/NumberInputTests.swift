@@ -30,4 +30,17 @@ final class NumberInputTests: XCTestCase {
         XCTAssertEqual(NumberInput.parseInt("999999999"), 999_999_999)
         XCTAssertNil(NumberInput.parseInt("1000000000"))
     }
+
+    func testParseDecimal() {
+        XCTAssertEqual(NumberInput.parseDecimal("35,27"), 35.27)
+        XCTAssertEqual(NumberInput.parseDecimal(" 1.789 "), 1.789)
+        XCTAssertEqual(NumberInput.parseDecimal("40"), 40)
+        XCTAssertNil(NumberInput.parseDecimal(""))
+        XCTAssertNil(NumberInput.parseDecimal("-3"))
+        XCTAssertNil(NumberInput.parseDecimal("1,2,3"))
+        XCTAssertNil(NumberInput.parseDecimal("abc"))
+        XCTAssertEqual(NumberInput.editString(35.2), "35,2")
+        XCTAssertEqual(NumberInput.editString(40), "40")
+    }
 }
+

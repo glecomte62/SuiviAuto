@@ -2,8 +2,10 @@
 
 SuiviAuto vous aide à suivre l'entretien de vos voitures sur Mac. Vous y rangez les factures et les devis, l'app calcule le prochain contrôle technique, estime le kilométrage et vous rappelle les vidanges, la courroie ou l'assurance avant qu'il soit trop tard.
 
-*Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet, **sauf le numéro VIN quand vous cliquez sur *Compléter via le VIN*** (service public gratuit de la NHTSA).
+*Créé par Guillaume LECOMTE.* Toutes vos données restent sur votre Mac : rien n'est envoyé sur Internet, **sauf** le numéro VIN quand vous cliquez sur *Compléter via le VIN* (service public gratuit de la NHTSA), et votre identifiant My Renault si vous reliez une voiture à ce service ([§ 19](#19-my-renault-voiture-connectée)).
 
+> **Nouveautés 2.4 :** **tableau de bord cliquable** et **cartes d'assurance** à portée de clic ([§ 12](#12-le-tableau-de-bord)) ; onglet **Carburant** : pleins, recharges, consommation et coût au km ([§ 18](#18-les-pleins-et-la-consommation)), avec saisie sur **iPhone** par un Raccourci ; **My Renault** : kilométrage, autonomie, batterie et position remontés de la voiture ([§ 19](#19-my-renault-voiture-connectée)).
+>
 > **Nouveautés 2.3 :** **clic droit** sur les voitures, garages et interventions ([§ 2](#le-clic-droit)) ; **Vérifier les rappels** du constructeur ; onglet Km avec l'**historique complet** des kilométrages, **cliquable**, et courbe interactive ([§ 7](#longlet-km)).
 >
 > **Nouveautés 2.2 :** fiche d'identité de la voiture dans le résumé (logos de la marque et de l'assureur, plaque, n° de châssis à copier, âge, assurance, CT, prochain entretien, garage habituel, carte grise).
@@ -31,6 +33,8 @@ SuiviAuto vous aide à suivre l'entretien de vos voitures sur Mac. Vous y rangez
 15. [Raccourcis clavier](#15-raccourcis-clavier)
 16. [Questions fréquentes et dépannage](#16-questions-fréquentes-et-dépannage)
 17. [Signaler un problème, proposer une idée](#17-signaler-un-problème-proposer-une-idée)
+18. [Les pleins et la consommation](#18-les-pleins-et-la-consommation)
+19. [My Renault (voiture connectée)](#19-my-renault-voiture-connectée)
 
 ---
 
@@ -66,7 +70,7 @@ La fenêtre est divisée en **trois colonnes** :
 | Colonne | Contenu |
 |---|---|
 | **À gauche** (barre latérale) | **Tableau de bord** en haut, puis **Mes voitures**, puis **Garages**. Chaque voiture a sa photo (en entier, dans un carré arrondi) ou sa pastille de couleur. Une icône orange ⏰ ou rouge ⚠️ signale une échéance proche ou dépassée. Le bouton **+** ajoute une voiture ; le **+** de la section **Garages** ajoute un garage (voir [§ 11](#11-les-garages-et-leurs-contacts)). |
-| **Au milieu** | Le contenu de la voiture choisie, réparti en onglets : **Interventions · Carnet · Km · Règles · Échéances · Infos**. Pour le tableau de bord : la liste des prochaines échéances. Pour un garage : sa fiche. |
+| **Au milieu** | Le contenu de la voiture choisie, réparti en onglets : **Interventions · Carnet · Km · Carburant · Règles · Échéances · Infos**. Pour le tableau de bord : la liste des prochaines échéances. Pour un garage : sa fiche. |
 | **À droite** (détail) | La fiche de l'intervention sélectionnée. Si aucune intervention n'est sélectionnée : le résumé de la voiture, avec sa **fiche d'identité** (voir [§ 12](#12-le-tableau-de-bord)). Pour le tableau de bord : les graphiques. Pour un garage : son historique. |
 
 ### Le clic droit
@@ -487,6 +491,10 @@ Cliquez sur **Tableau de bord** en haut de la barre latérale.
   - **Kilométrage** : le km estimé de chaque voiture et une courbe par voiture, dans sa couleur ;
   - **Dépenses par année** : un histogramme empilé par voiture. Seules les **factures avec un montant** comptent (pas les devis).
 
+**Tout est cliquable** : une échéance ouvre la voiture sur le bon onglet (contrôle technique → Interventions, règle → Règles, échéance → Échéances) ; une voiture de la carte **Kilométrage** ouvre son onglet Km. Clic droit sur une échéance : aller au kilométrage ou au carburant de la voiture.
+
+**Cartes d'assurance** : en tête de la liste, une ligne par voiture dont l'échéance d'assurance a un document joint (attestation, carte verte). Le bouton **Carte d'assurance** l'ouvre directement, pratique en cas de contrôle ou d'accident. Pour qu'elle apparaisse, joignez l'attestation à l'échéance d'assurance (voir [§ 10](#10-les-échéances-assurance-pneus-courroie)). Le même bouton figure dans la fiche d'identité de la voiture.
+
 Le **résumé d'une voiture** (colonne de droite quand aucune intervention n'est sélectionnée) commence par sa **fiche d'identité** :
 
 - le **logo de la marque** en grand, le nom et le modèle, et la **plaque** dessinée (française ou belge) ;
@@ -553,6 +561,7 @@ Menu **Fichier > Exporter l'historique en CSV…** : tout l'historique de toutes
 | **⇧⌘N** | Nouvelle voiture |
 | **⌘N** | Nouvelle intervention (voiture sélectionnée) |
 | **⌘K** | Nouveau relevé kilométrique (voiture sélectionnée) |
+| **⌘L** | Nouveau plein ou recharge (voiture sélectionnée) |
 | **⌥⌘N** | Nouveau garage |
 | **⇧⌘I** | Importer des documents |
 | **Espace** | Coup d'œil sur le document sélectionné |
@@ -622,3 +631,83 @@ Rendez-vous sur la [page de suivi](https://github.com/glecomte62/SuiviAuto/issue
 ---
 
 *SuiviAuto — créé par Guillaume LECOMTE.*
+
+---
+
+## 18. Les pleins et la consommation
+
+L'onglet **Carburant** d'une voiture suit les **pleins** (litres) et les **recharges** électriques (kWh).
+
+### Saisir un plein
+
+**⌘L**, ou **Nouveau plein** dans l'onglet, ou clic droit sur la voiture : la date, le **kilométrage**, la **quantité** (L ou kWh), le **prix au litre** (ou au kWh) ; le **total** se calcule tout seul (vous pouvez le corriger, par exemple pour une remise). Cochez **Plein complet** si vous avez rempli le réservoir (ou rechargé jusqu'à votre cible habituelle, par ex. 80 %). La station et des notes sont facultatives.
+
+Pour une voiture **hybride**, choisissez **Carburant** ou **Recharge** ; une voiture **électrique** n'a que des recharges.
+
+### Ce que calcule SuiviAuto
+
+- **Consommation moyenne** en L/100 km (ou kWh/100 km), par la méthode **plein à plein** : entre deux pleins complets, tout ce que vous avez mis (pleins partiels compris) divisé par la distance parcourue. Il faut donc **deux pleins complets** pour un premier chiffre.
+- **Coût au km** (en centimes), **prix moyen** au litre, **dépenses de l'année**.
+- Un histogramme de la consommation de chaque tronçon : un pic signale souvent un oubli de plein ou une erreur de km.
+
+Le kilométrage de chaque plein compte aussi comme un relevé : il améliore l'estimation du km et des échéances, et apparaît dans l'historique de l'onglet Km.
+
+Dans l'historique, **clic** sur un plein pour le modifier, **clic droit** pour copier le km ou le montant, ou supprimer.
+
+### Saisir les pleins sur iPhone (Raccourci)
+
+Il n'y a pas d'app SuiviAuto pour iPhone, mais un **Raccourci** Apple fait l'affaire : il ajoute une ligne dans un fichier d'**iCloud Drive**, et SuiviAuto l'importe tout seul sur le Mac, au lancement et chaque fois que vous revenez dans l'app (ou avec le bouton **Importer les pleins de l'iPhone** de l'onglet Carburant). Il faut le même compte iCloud sur l'iPhone et le Mac, avec iCloud Drive activé.
+
+SuiviAuto crée le dossier **iCloud Drive › Raccourcis › SuiviAuto** avec un fichier **voitures.txt** (la liste de vos voitures, tenue à jour). Ouvrez une première fois SuiviAuto sur le Mac pour qu'il existe.
+
+**Créer le Raccourci une fois pour toutes** (app **Raccourcis** de l'iPhone › **+**), nommé par exemple « Plein SuiviAuto », avec ces actions dans l'ordre :
+
+1. **Obtenir le fichier dans le dossier** : dossier **Raccourcis**, chemin `SuiviAuto/voitures.txt`.
+2. **Séparer le texte** : par **Nouvelles lignes**.
+3. **Choisir dans la liste** : invite « Voiture ».
+4. **Demander une saisie** : type **Nombre**, invite « Kilométrage ».
+5. **Demander une saisie** : type **Nombre** (décimales autorisées), invite « Litres ou kWh ».
+6. **Demander une saisie** : type **Nombre** (décimales autorisées), invite « Prix au litre ».
+7. **Choisir dans le menu** : invite « Plein complet ? », options **oui** et **non** ; dans chaque branche, une action **Texte** contenant `oui` (ou `non`).
+8. **Date actuelle**, puis **Formater la date** : format **ISO 8601**.
+9. **Texte** : les variables séparées par des points-virgules, dans cet ordre :
+   `Élément choisi;Date formatée;Saisie km;Saisie litres;Saisie prix;Résultat du menu`
+   (touchez la barre au-dessus du clavier pour insérer chaque variable).
+10. **Ajouter au fichier texte** : dossier **Raccourcis**, chemin `SuiviAuto/pleins.txt`, option **Créer si absent** et **Nouvelle ligne** activées.
+11. (facultatif) **Afficher la notification** « Plein enregistré ».
+
+Ajoutez-le à l'écran d'accueil (**Partager › Sur l'écran d'accueil**). Pour vos proches : partagez le Raccourci depuis l'app Raccourcis (lien iCloud).
+
+**Format d'une ligne** (si vous préférez écrire le fichier vous-même) : `voiture;date;km;quantité;prix;plein;énergie;station`, par exemple
+`Clio;2026-12-10T12:30:00+01:00;41000;35,27;1,789;oui`.
+La voiture peut être son nom, sa plaque ou son VIN (vide s'il n'y a qu'une voiture). La date peut aussi s'écrire `10/12/2026` ou `10/12/2026 12:30`. Le prix, le plein (oui par défaut), l'énergie (`carburant` ou `recharge`) et la station sont facultatifs.
+
+Les lignes importées sont déplacées dans **pleins-importés.txt** ; une même ligne n'est jamais importée deux fois. Une ligne illisible (date incomprise, voiture inconnue…) **reste** dans **pleins.txt** et SuiviAuto vous indique pourquoi : corrigez-la dans l'app **Fichiers** de l'iPhone ou dans le Finder.
+
+---
+
+## 19. My Renault (voiture connectée)
+
+Pour une **Renault**, une **Dacia** ou une **Alpine** dont vous avez un compte **My Renault** ou **My Dacia**, le résumé de la voiture affiche une carte **My Renault**.
+
+> ⚠️ Renault ne propose **pas d'API publique**. SuiviAuto utilise la même API **non officielle** que la bibliothèque libre *renault-api* (Home Assistant). Elle peut cesser de fonctionner du jour au lendemain si Renault la modifie ; son usage n'est pas couvert par les conditions de Renault. Rien d'autre dans l'app n'en dépend.
+
+### Relier la voiture
+
+**Connecter My Renault…** : saisissez l'e-mail et le mot de passe du compte, **Se connecter**, choisissez le véhicule (celui dont le VIN correspond est présélectionné), puis **Relier ce véhicule**. Si la fiche n'avait pas de VIN ou de plaque, ceux du compte sont repris.
+
+Le **mot de passe** est rangé dans le **trousseau** de votre Mac (comme Safari), jamais dans la base ni dans les sauvegardes SuiviAuto, et n'est envoyé qu'aux serveurs de Renault.
+
+### Ce qui remonte de la voiture
+
+Selon le modèle et ses services connectés :
+
+- le **compteur kilométrique** : s'il dépasse le dernier km connu, SuiviAuto ajoute automatiquement un **relevé « My Renault »** (visible dans l'onglet Km) ;
+- le **carburant** restant et l'**autonomie** ;
+- pour une électrique ou une hybride rechargeable : le **niveau de batterie**, l'**autonomie**, **branchée** / **en charge** ;
+- la dernière **position** connue (bouton **Voir sur le plan**).
+
+Cliquez sur **Actualiser** pour mettre à jour (rien n'est interrogé en arrière-plan). Le menu **…** permet de changer de compte ou de véhicule, ou de **Déconnecter** (les relevés déjà remontés sont conservés ; le mot de passe est effacé du trousseau si plus aucune voiture n'utilise ce compte).
+
+Les autres marques (Kia Connect, MyPeugeot…) ont aussi des API non officielles : à demander via [§ 17](#17-signaler-un-problème-proposer-une-idée) si elles vous intéressent.
+

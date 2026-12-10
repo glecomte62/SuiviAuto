@@ -9,7 +9,8 @@ enum CarAnalytics {
         let invoices = car.interventions
             .filter { $0.status == .facture && $0 != excluding }
             .map { MileagePoint(date: $0.date, km: $0.mileage) }
-        var points = readings + invoices
+        let fuel = car.fuelEntries.map { MileagePoint(date: $0.date, km: $0.mileage) }
+        var points = readings + invoices + fuel
         if let date = car.purchaseDate, let km = car.purchaseMileage {
             points.append(MileagePoint(date: date, km: km))
         }
@@ -22,6 +23,7 @@ enum CarAnalytics {
         var items: [(date: Date, km: Int, source: MileageSource)] =
             car.readings.map { ($0.date, $0.mileage, .reading($0)) }
             + car.interventions.filter { $0.status == .facture }.map { ($0.date, $0.mileage, .invoice($0)) }
+            + car.fuelEntries.map { ($0.date, $0.mileage, .fuel($0)) }
         if let date = car.purchaseDate, let km = car.purchaseMileage { items.append((date, km, .purchase)) }
         items.sort {
             (calendar.startOfDay(for: $0.date), $0.km, $0.date) < (calendar.startOfDay(for: $1.date), $1.km, $1.date)
@@ -80,12 +82,14 @@ enum CarAnalytics {
 enum MileageSource: Equatable {
     case reading(OdometerReading)
     case invoice(Intervention)
+    case fuel(FuelEntry)
     case purchase
 
     var label: String {
         switch self {
-        case .reading: "Relevé manuel"
+        case .reading(let r): r.source == "myrenault" ? "Relevé My Renault" : "Relevé manuel"
         case .invoice(let i): i.displayTitle
+        case .fuel(let f): f.energy == .electricite ? "Recharge" : "Plein"
         case .purchase: "Achat"
         }
     }
@@ -94,6 +98,7 @@ enum MileageSource: Equatable {
         switch self {
         case .reading: "gauge.with.needle"
         case .invoice(let i): i.kind.symbol
+        case .fuel(let f): f.energy.symbol
         case .purchase: "key.fill"
         }
     }
@@ -103,6 +108,7 @@ struct MileageHistoryEntry: Identifiable {
     enum ID: Hashable {
         case reading(PersistentIdentifier)
         case invoice(PersistentIdentifier)
+        case fuel(PersistentIdentifier)
         case purchase
     }
 
@@ -116,6 +122,7 @@ struct MileageHistoryEntry: Identifiable {
         switch source {
         case .reading(let r): .reading(r.persistentModelID)
         case .invoice(let i): .invoice(i.persistentModelID)
+        case .fuel(let f): .fuel(f.persistentModelID)
         case .purchase: .purchase
         }
     }

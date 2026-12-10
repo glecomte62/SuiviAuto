@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DashboardChartsView: View {
     let cars: [Car]
+    var onOpen: (Car, CarTab) -> Void = { _, _ in }
 
     private struct KmPoint: Identifiable {
         let id: String
@@ -63,13 +64,19 @@ struct DashboardChartsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Label("Kilométrage", systemImage: "speedometer").font(.headline)
                         ForEach(cars) { car in
-                            HStack {
-                                CarAvatar(car: car, size: 22)
-                                Text(car.name)
-                                Spacer()
-                                Text(CarAnalytics.estimator(for: car).estimatedCurrentMileage.map(Fmt.km) ?? "—")
-                                    .fontWeight(.semibold).monospacedDigit()
+                            Button { onOpen(car, .kilometrage) } label: {
+                                HStack {
+                                    CarAvatar(car: car, size: 22)
+                                    Text(car.name)
+                                    Spacer()
+                                    Text(CarAnalytics.estimator(for: car).estimatedCurrentMileage.map(Fmt.km) ?? "—")
+                                        .fontWeight(.semibold).monospacedDigit()
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .help("Ouvrir le kilométrage de \(car.name)")
                         }
                         if kmPoints.count >= 2 {
                             Chart(kmPoints) { p in

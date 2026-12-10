@@ -35,7 +35,7 @@ struct ContentView: View {
                 } else if let garage = selectedGarage {
                     GarageContentView(garage: garage, onDelete: { delete(garage) })
                 } else {
-                    DueListView(items: DueAggregator.items(for: cars), hasCars: !cars.isEmpty)
+                    DueListView(items: DueAggregator.items(for: cars), cars: cars, onOpen: open)
                 }
             }
             .navigationSplitViewColumnWidth(min: 340, ideal: 420)
@@ -50,7 +50,7 @@ struct ContentView: View {
             } else if let garage = selectedGarage {
                 GarageInterventionsView(garage: garage)
             } else {
-                DashboardChartsView(cars: cars)
+                DashboardChartsView(cars: cars, onOpen: open)
             }
         }
         .toolbar {
@@ -101,6 +101,7 @@ struct ContentView: View {
                                     set: { appState.showingNewReading = $0 })) {
             if let car = selectedCar { ReadingFormView(car: car) }
         }
+        .modifier(FuelActions(selectedCar: selectedCar))
         .modifier(ContextMenuActions(deleteCar: delete, deleteGarage: delete, deleteIntervention: delete))
         .sheet(isPresented: Binding(get: { appState.importURLs != nil },
                                     set: { if !$0 { appState.importURLs = nil } })) {
@@ -134,6 +135,12 @@ struct ContentView: View {
             guard !Task.isCancelled else { return }
             await NotificationScheduler.reschedule(context: context)
         }
+    }
+
+    /// Ouvre une voiture sur un onglet (depuis le tableau de bord).
+    private func open(_ car: Car, tab: CarTab) {
+        selection = .car(car)
+        carTab = tab
     }
 
     /// On désélectionne d'abord, puis on supprime au tour suivant pour ne pas afficher un objet supprimé.
