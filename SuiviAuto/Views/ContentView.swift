@@ -45,7 +45,7 @@ struct ContentView: View {
                     InterventionDetailView(intervention: i, onDelete: { delete(i) })
                         .id(i.persistentModelID)
                 } else {
-                    CarSummaryView(car: car)
+                    CarSummaryView(car: car, onOpenGarage: { selection = .garage($0) })
                 }
             } else if let garage = selectedGarage {
                 GarageInterventionsView(garage: garage)

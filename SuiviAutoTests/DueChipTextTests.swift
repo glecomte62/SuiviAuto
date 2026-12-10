@@ -18,6 +18,12 @@ final class DueChipTextTests: XCTestCase {
         XCTAssertEqual(text(.ok, "2026-03-11"), "✓ 2 mois")      // 60 jours
     }
 
+    func testYearsBeyondOneYear() {
+        XCTAssertEqual(text(.ok, "2027-01-10"), "✓ 1 an")       // 365 jours
+        XCTAssertEqual(text(.ok, "2028-07-10"), "✓ 2 ans")      // 912 jours
+        XCTAssertEqual(text(.ok, "2027-01-09"), "✓ 12 mois")    // 364 jours
+    }
+
     func testSoonUsesWeeksOrDays() {
         XCTAssertEqual(text(.soon, "2026-02-07"), "dans 4 sem.") // 28 jours
         XCTAssertEqual(text(.soon, "2026-01-24"), "dans 2 sem.") // 14 jours

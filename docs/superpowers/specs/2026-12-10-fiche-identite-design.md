@@ -100,7 +100,7 @@ Règles :
 ### Pastilles — `SuiviAuto/Logic/DueChipText.swift`
 
 `static func text(status: DueStatus, dueDate: Date?, remainingKm: Int?, now: Date, calendar: Calendar) -> String`,
-pure, selon les règles du § « Pastilles ». Arrondi de la durée : ≥ 60 jours → mois entiers ; ≥ 14 jours → semaines ;
+pure, selon les règles du § « Pastilles ». Arrondi de la durée : ≥ 365 jours → années entières ; ≥ 60 jours → mois entiers ; ≥ 14 jours → semaines ;
 sinon jours.
 
 ### Vues

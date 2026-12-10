@@ -17,8 +17,9 @@ enum DueChipText {
         return status == .ok ? "✓ \(span)" : "dans \(span)"
     }
 
-    /// ≥ 60 jours : mois entiers (30 jours) ; ≥ 14 jours : semaines ; sinon jours.
+    /// ≥ 365 jours : années entières ; ≥ 60 jours : mois entiers (30 jours) ; ≥ 14 jours : semaines ; sinon jours.
     static func duration(days: Int) -> String {
+        if days >= 365 { let y = days / 365; return y == 1 ? "1 an" : "\(y) ans" }
         if days >= 60 { return "\(days / 30) mois" }
         if days >= 14 { return "\(days / 7) sem." }
         return "\(days) j"

@@ -3,6 +3,7 @@ import SwiftUI
 /// Colonne de détail d'une voiture quand aucune intervention n'est sélectionnée.
 struct CarSummaryView: View {
     let car: Car
+    var onOpenGarage: (Garage) -> Void = { _ in }
 
     var body: some View {
         let tint = Color(hex: car.colorHex)
@@ -15,19 +16,7 @@ struct CarSummaryView: View {
         ScrollView {
             VStack(spacing: 16) {
                 CarPhotoView(car: car)
-                Card(tint: tint) {
-                    HStack(spacing: 16) {
-                        HStack(spacing: 12) {
-                            if let asset = BrandCatalog.logoName(for: car.brand) { LogoImage(asset: asset, size: 36) }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(car.name).font(.title.bold())
-                                Text([car.brand, car.modelName, car.plate].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                    }
-                }
+                CarIdentityCard(car: car, onOpenGarage: onOpenGarage)
                 HStack(spacing: 14) {
                     StatTile(title: "Km estimé", value: km.map(Fmt.km) ?? "—", symbol: "speedometer", tint: tint)
                     StatTile(title: "Dépenses \(String(year))", value: Money.format(cents: spent), symbol: "eurosign.circle.fill", tint: .pink)
