@@ -61,10 +61,19 @@ enum InsuranceTextParser {
     /// une seule → fin. Une ligne « du »/« van » ne compte qu'avec deux dates.
     private static func period(_ lines: [String], calendar: Calendar, now: Date) -> (Date?, Date?) {
         let words = lines.map { " " + MaintenanceOperation.fold($0) + " " }
+        func lineDates(_ line: String) -> [Date] {
+            let found = InvoiceTextParser.allDates(in: line, calendar: calendar, now: now)
+            return found.isEmpty ? spacedDates(in: line, calendar: calendar) : found
+        }
+        /// Dates de la ligne, sinon de la première ligne suivante qui contient un chiffre, en sautant les lignes
+        /// sans chiffre (« DU AU », « Jour Mois Année » de la carte verte), au plus `lookAhead` lignes.
         func dates(at i: Int) -> [Date] {
-            let found = InvoiceTextParser.allDates(in: lines[i], calendar: calendar, now: now)
-            guard found.isEmpty, i + 1 < lines.count else { return found }
-            return InvoiceTextParser.allDates(in: lines[i + 1], calendar: calendar, now: now)
+            let found = lineDates(lines[i])
+            guard found.isEmpty else { return found }
+            for j in (i + 1)..<min(i + 1 + lookAhead, lines.count) where lines[j].contains(where: \.isNumber) {
+                return lineDates(lines[j])
+            }
+            return []
         }
         for (i, w) in words.enumerated() where strongPeriodMarkers.contains(where: { w.contains(" \($0)") }) {
             let found = dates(at: i)
@@ -76,6 +85,29 @@ enum InsuranceTextParser {
             if found.count >= 2 { return (found.min(), found.max()) }
         }
         return (nil, nil)
+    }
+
+    /// Lignes suivantes examinées quand la ligne de période ne porte pas elle-même les dates.
+    private static let lookAhead = 3
+    /// Date en chiffres séparés par des espaces, jour mois année (`10 03 2026`, carte verte belge)
+    /// ou année mois jour (`2026 03 10`, modèle international). Lu seulement sur les lignes de période.
+    private static let spacedDate = try! Regex(#"(?:^|\D)(\d{4}|\d{1,2})\s+(\d{1,2})\s+(\d{4}|\d{1,2})(?!\d)"#)
+
+    private static func spacedDates(in line: String, calendar: Calendar) -> [Date] {
+        line.matches(of: spacedDate).compactMap { m in
+            guard let a = m.output[1].substring, let b = Int(m.output[2].substring ?? ""),
+                  let c = m.output[3].substring, let first = Int(a), let last = Int(c) else { return nil }
+            let (y, d): (Int, Int)
+            switch (a.count, c.count) {
+            case (1...2, 4): (y, d) = (last, first)
+            case (4, 1...2): (y, d) = (first, last)
+            default: return nil
+            }
+            guard (1990...2100).contains(y), (1...12).contains(b), (1...31).contains(d),
+                  let date = calendar.date(from: DateComponents(year: y, month: b, day: d)),
+                  calendar.component(.day, from: date) == d else { return nil }
+            return date
+        }
     }
 
     /// Premier numéro de contrat contenant au moins un chiffre ; s'arrête au premier espace.

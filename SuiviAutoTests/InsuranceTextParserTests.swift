@@ -63,6 +63,35 @@ final class InsuranceTextParserTests: XCTestCase {
         XCTAssertEqual(f.endDate, T.date("2027-03-31"))
     }
 
+    /// Carte verte belge (texte réel anonymisé) : « V A L A B L E », « DU AU », ligne d'en-tête
+    /// « Jour Mois Année », puis les deux dates en chiffres séparés par des espaces.
+    func testBelgianGreenCardSpacedDatesBelowHeader() {
+        let e = parse("""
+        1. INTERNATIONAL MOTOR INSURANCE CARD   2. ÉMISE AVEC L'AUTORISATION DU
+        1. CARTE INTERNATIONALE D'ASSURANCE AUTOMOBILE   BUREAU BELGE DES ASSUREURS AUTOMOBILES
+        3.    V A L A B L E    4. Code pays/Code Assureur/Numéro
+        DU AU
+        Jour    Mois    Année    Jour    Mois    Année
+        10    03    2026    30    04    2027   B / 0039 / 111 222 333
+        (ces deux dates comprises)
+        5. No. d'immatriculation (ou à défaut) No. châssis ou No. du moteur :    6. Catégorie du véhicule*    7. Marque du véhicule
+        1-ABC-234   F   BURSTNER
+        8. Validité territoriale
+        Cette carte est valable pour les pays dont la case n'est pas rayée
+        t 02 550 05 55
+        10. Cette carte a été délivrée par :    11. Signature de l'assureur
+        AXA Belgium
+        """)
+        XCTAssertEqual(e.startDate, T.date("2026-03-10"))
+        XCTAssertEqual(e.endDate, T.date("2027-04-30"))
+        XCTAssertEqual(e.insurer, "AXA")
+    }
+
+    func testSpacedDatesOnlyCountOnPeriodLines() {
+        let e = parse("Assureur : AXA\nTél. 10 03 2026 99\nRéférence 30 04 2027")
+        XCTAssertNil(e.endDate)
+    }
+
     func testLabelledInsurerWinsOverFreeText() {
         let e = parse("Assureur : Mutuelle Imaginaire\nRèglement par prélèvement - paiement ING\nValable jusqu'au 30/06/2027")
         XCTAssertEqual(e.insurer, "Mutuelle Imaginaire")
